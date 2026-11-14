@@ -7,6 +7,7 @@ Agreed with Rufus on 2026-11-14 ("the design for the credits footer looks great"
 ## The pattern
 
 - **A band under the tree**, about 68 px tall at 1x, on the same paper as the tree.
+- **Scale with the tree.** The sizes here are for a tree about 880 px wide (the four questions). For wider trees, multiply the band, lockup height, text size and hairline weight by width ÷ 880 (never below 1), so the footer keeps the same share of the image; the side margin stays 48 px to line up with the tree. Fixed sizes made the footer look too small on the two-level trees (Rufus, 2026-11-14).
 - **A hairline across the top of the band**, warm grey (`#d8d3c8`), inset by the page margin (48 px) on both sides.
 - **One line in the band, vertically centred:**
   - **Left: the publisher's lockup**, logomark plus wordmark, about 30 px tall. For Wisdom and AI this is the Seeds of Renaissance horizontal colour lockup (`life-itself/design` → `sor-design-system/system/logo/lockups/seeds-logo-horizontal-colour-1200.png`). Use the official lockup image; don't set the wordmark in type.

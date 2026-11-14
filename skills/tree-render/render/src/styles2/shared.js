@@ -7,10 +7,10 @@ export const RED = '#d7261e';
 const f = (q) => `${q.x.toFixed(2)} ${q.y.toFixed(2)}`;
 
 // The branch to highlight in red: the level-1 node marked `accent`, else the first whose lead (or text)
-// starts with "So". -1 if neither.
+// starts with "So" (unless marked `accent: false`, e.g. a "So…" question in a question tree). -1 if neither.
 export function accentIndex(root) {
   const i = root.children.findIndex(c => c.accent);
-  return i >= 0 ? i : root.children.findIndex(c => /^So\b/.test(c.lead || c.text));
+  return i >= 0 ? i : root.children.findIndex(c => c.accent !== false && /^So\b/.test(c.lead || c.text));
 }
 
 // The S-curve: cubic Bézier with horizontal tangents at both ends (C x0+0.5dx,y0  x1-0.45dx,y1  x1,y1).
