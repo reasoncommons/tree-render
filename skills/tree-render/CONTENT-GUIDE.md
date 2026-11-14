@@ -11,8 +11,10 @@ You compress an existing argument; you don't write a new one. Start from the sou
 ## Questions and answers
 
 - **The root is a question**, in plain words a stranger would ask ("How fast should we go?"), not the formal governing question. Keep it under about eight words; put any second clause in `note`.
-- **The title is the answer**, as a slogan or headline (≤ 7 words). A hypothesis tree under a question root reads as "question → answer → reasons".
-- **The subtitle defines the slogan** in one or two plain sentences (≤ 30 words). A catchy title that the reader can't decode is a weakness; the subtitle says what it means in practice and, if there's room, the single strongest reason.
+- **The title is the answer**, as a headline (≤ 7 words). A hypothesis tree under a question root reads as "question → answer → reasons".
+- **The answer must actually answer.** Test: could someone who read only the title act on it, or disagree with it? "Go at the speed of wisdom" fails for "How fast should we go?": it restates the question. "Slow down and pace the frontier" passes. Prefer the plain verdict over the catchy phrase; the phrase can live in the essay.
+- **Build the answer from the tree's own bold leads.** Read the level-1 leads in order and compress them: "The risks are real… the world races… traditions say slow down… so pace the frontier" gives "Slow down and pace the frontier: the risks are profound and the world is racing". The "So…" branch is usually the verdict.
+- **The subtitle unpacks the answer** in one or two plain sentences (≤ 30 words): what it means in practice and, if there's room, the single strongest reason.
 - **Level 1 are assertions, not topics.** "The world races because it is caught in a collective action trap", not "Race dynamics". Topic labels make a table; assertions make an argument.
 - **Don't mix modes in one tree.** A question tree shows questions all the way down; a hypothesis tree shows answers all the way down. Keep the question each node answers in `note` if you want it later.
 - **An overview needs an answer too.** A tree of several questions still needs a title that states the overall claim. If the source has none, draft one and flag it.
