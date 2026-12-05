@@ -23,7 +23,7 @@ test('build:web writes one self-contained page: no external script, style or fon
   assert.deepEqual(fs.readdirSync(OUT).sort(), ['index.html', 'render.mjs']);
   const html = fs.readFileSync(path.join(OUT, 'index.html'), 'utf8');
   assert.doesNotMatch(html, /<script[^>]*\ssrc=/i);
-  assert.doesNotMatch(html, /<link[^>]*\shref=/i);
+  assert.doesNotMatch(html, /<link[^>]*\shref=(?!["']?data:)/i); // the icon is a data: URL
   assert.doesNotMatch(html, /@import/i);
   assert.doesNotMatch(html, /url\(\s*['"]?(https?:)?\/\//i);
   assert.doesNotMatch(html, /\bimport\s*\(\s*['"`]https?:/i);

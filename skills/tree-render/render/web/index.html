@@ -5,7 +5,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tree render</title>
+<title>Tree render: turn a nested list into a tree diagram</title>
+<meta name="description" content="Paste a nested bullet list (a question and its answers, a thesis and its reasons) and get a clear tree diagram as SVG or PNG. Runs in your browser; nothing is uploaded.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B3%3C/text%3E%3C/svg%3E">
 <style>
 :root { --ink: #1f2328; --muted: #656d76; --line: #d0d7de; --bar: #f6f8fa; --warn: #9a6700; --err: #cf222e; --accent: #0969da; }
 * { box-sizing: border-box; }
@@ -13,6 +15,7 @@ html, body { height: 100%; margin: 0; }
 body { font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #fff; display: flex; flex-direction: column; }
 header { display: flex; align-items: center; gap: 14px; padding: 7px 14px; border-bottom: 1px solid var(--line); background: var(--bar); }
 header h1 { font-size: 14px; font-weight: 600; margin: 0 6px 0 0; }
+header a { color: var(--accent); }
 label { display: flex; align-items: center; gap: 5px; color: var(--muted); }
 label.off { opacity: .45; }
 select, button { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 5px; padding: 3px 7px; }
@@ -45,13 +48,14 @@ body.drag::after { content: "Drop a .md, .json, .mm or .txt tree"; position: fix
   <button id="open" title="Open a .md, .json, .mm (FreeMind / Coggle) or .txt outline file; or drop one on the page">Open file</button>
   <input id="file" type="file" accept=".md,.markdown,.json,.mm,.txt" hidden>
   <span class="spacer"></span>
+  <a href="https://reasoncommons.com/tree-render" target="_blank" rel="noopener">How to use</a>
   <button id="svg">Download SVG</button>
   <button id="png">Download PNG</button>
   <button id="link" title="The tree is stored in the link itself. Nothing is uploaded, but anyone with the link can read it.">Copy link</button>
 </header>
 <main>
   <section id="left">
-    <div id="help">A good tree is short: a question, 3–5 main points each opening with a <b>**bold lead**</b>, 2–4 short points under each. <a href="https://github.com/reasoncommons/tree-render/blob/main/skills/tree-render/CONTENT-GUIDE.md" target="_blank" rel="noopener">Content guide</a></div>
+    <div id="help">Paste or type a nested list below, or drop a file on the page (Markdown, or a Coggle .mm or text export). A good tree is short: a question, 3–5 main points each opening with a <b>**bold lead**</b>, 2–4 short points under each. <a href="https://github.com/reasoncommons/tree-render/blob/main/skills/tree-render/CONTENT-GUIDE.md" target="_blank" rel="noopener">Content guide</a></div>
     <textarea id="text" spellcheck="false" wrap="off" aria-label="Tree text"></textarea>
     <div id="status" aria-live="polite"></div>
   </section>
