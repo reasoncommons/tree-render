@@ -50,6 +50,7 @@ async function redraw() {
   try { r = await renderTree(ui.text.value, o); } catch (e) {
     if (my !== gen) return;
     last = null; status([{ kind: 'error', text: 'Render error: ' + (e && e.message || e) }, ...oneShot]); oneShot = [];
+    showEmpty('This tree could not be drawn.');
     return;
   }
   if (my !== gen) return;

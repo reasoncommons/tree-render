@@ -8,6 +8,8 @@ It is for "trees of thought": a question with sub-questions, a thesis and its re
 
 Question trees, issue trees, hypothesis trees, argument maps and mind-map-style outlines are all trees of thought, and all render the same way.
 
+**Try it in your browser: [reasoncommons.com/tree-render](https://reasoncommons.com/tree-render).** Paste a list, see the tree, download the picture. Nothing to install.
+
 ## Gallery
 
 ![The same tree in five styles: ribbon (the default), coggle-exact, coggle-thin, dendrogram and lanes.](docs/images/styles-strip.png)
@@ -66,12 +68,7 @@ Output the tree as Markdown: an H1 title, then nested "- " bullets indented two 
   npx -y github:reasoncommons/tree-render tree.md --out out
 This writes out/tree.png and out/tree.svg. Exit code 1 means a branch crosses a label: shorten the text and render again, never shrink the type. Look at the image before showing it to me.
 
-3. PREVIEW, if you can't run commands. Make one HTML page that draws the tree as SVG:
-- Left to right; the root in a grey (#d0d0d0) box; each main point's branch a thick curve in its own colour (#7aa3e5 #67d7c4 #9ed56b #ebd95f #efa670 #e68782), its points on thinner curves in the same colour.
-- Text in Arial; the bold lead at weight 700, the rest at 400; text in a darker shade of its branch.
-- Measure text with canvas measureText to wrap lines and space nodes, so nothing overlaps.
-- Exact numbers: https://github.com/reasoncommons/tree-render/blob/main/docs/design/references/coggle-spec.md
-Label it a preview: the exact image comes from step 2.
+3. NO COMMANDS? Then give me the tree from step 1 in a code block and tell me to paste it into https://reasoncommons.com/tree-render/app.html, which draws the same image in the browser and lets me download it.
 
 My material:
 ```
@@ -106,13 +103,15 @@ The PNG is drawn by Chrome, Chromium or Edge when one is installed, and otherwis
 
 ## In the browser
 
-A single web page does what the command does: paste or type a tree (or drop a `.md`, `.json`, Coggle `.mm` or indented outline file on it), see it drawn as you type in any of the five styles, and download the SVG or a 2x PNG. The SVG is the same, byte for byte, as the command's. It is not hosted yet; build it from a checkout:
+[reasoncommons.com/tree-render](https://reasoncommons.com/tree-render) does what the command does, on a web page: paste or type a tree, or drop a file on it (Markdown, JSON, or a Coggle `.mm` or text export), see it drawn as you type in any of the five styles, and download the SVG or a 2x PNG. The SVG is the same, byte for byte, as the command's. Everything happens in your browser; nothing is uploaded. **Copy link** puts the tree in the link itself, so anyone with the link can read the tree.
+
+The page is one file with the fonts inside, so it also works offline. To build it from a checkout:
 
 ```bash
 cd skills/tree-render/render && npm install && npm run build:web
 ```
 
-Then open `skills/tree-render/render/out/web/index.html` in a browser. It is one file with the fonts inside and works offline. **Copy link** puts the tree in the link itself, so nothing is uploaded, but anyone with the link can read the tree.
+Then open `skills/tree-render/render/out/web/index.html`. The hosted copy is that file, committed as `website/tree-render/app.html` in [reasoncommons/reasoncommons](https://github.com/reasoncommons/reasoncommons); to update it, build, copy the file there and push.
 
 ## Working on tree-render
 

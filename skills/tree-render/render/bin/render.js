@@ -261,6 +261,7 @@ async function main(argv) {
   }
   if (STYLE2_NAMES.includes(a.style) || defaultStyle) {
     const style = a.style || 'ribbon';
+    if (!tree.root.children.length) throw new UsageError(`${file}: only a root; ${style} needs at least one point under it`);
     const { renderStyle2 } = await import('../src/styles2/index.js');
     const { CURVES } = await import('../src/styles2/shared.js');
     for (const k of ['sizes', 'depth', 'root-run', 's-run', 'allow-collisions']) if (a[k] != null) throw new UsageError(`--${k} works with --style coggle-exact or coggle-thin only`);

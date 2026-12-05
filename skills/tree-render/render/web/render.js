@@ -31,6 +31,8 @@ export async function renderTree(text, { style = 'ribbon', palette, font, rootSt
   const stats = treeStats(tree);
   const lines = warnings.map(text => ({ kind: 'warn', text }));
   if (!tree.root) return { svg: null, ok: false, lines: [{ kind: 'error', text: 'No tree found: expected nested "-" bullets, a .mm file or an indented outline.' }, ...lines], tree, stats, format, markdown };
+  // ribbon, dendrogram and lanes lay out the root against its branches: a root alone has nothing to draw.
+  if (!COGGLE.includes(style) && !tree.root.children.length) return { svg: null, ok: false, lines: [{ kind: 'error', text: `Only a root so far: add a point under it (a line starting "  - "). ${style} needs at least one.` }, ...lines], tree, stats, format, markdown };
   palette = palette || undefined; font = font || undefined;
   const extra = [palette && `palette ${palette}`, font && `font ${font}`];
   let svg, hits;

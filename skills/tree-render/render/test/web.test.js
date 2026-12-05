@@ -18,6 +18,16 @@ test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 const build = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'build-web.js')], { encoding: 'utf8', cwd: ROOT });
 
+test('a root alone: a plain message for ribbon, dendrogram and lanes (not a crash); the coggle styles draw it', async () => {
+  const { renderTree } = await import(pathToFileURL(path.join(OUT, 'render.mjs')).href);
+  for (const style of ['ribbon', 'dendrogram', 'lanes']) {
+    const r = await renderTree('- hello\n', { style });
+    assert.equal(r.svg, null);
+    assert.match(r.lines[0].text, /Only a root so far/);
+  }
+  assert.match((await renderTree('- hello\n', { style: 'coggle-exact' })).svg, /^<svg/);
+});
+
 test('build:web writes one self-contained page: no external script, style or font references', () => {
   assert.equal(build.status, 0, build.stderr + build.stdout);
   assert.deepEqual(fs.readdirSync(OUT).sort(), ['index.html', 'render.mjs']);
