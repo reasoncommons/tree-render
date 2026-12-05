@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // tree-render CLI (task 9 of the implementation plan; design spec sections 4, 6, 8, 9).
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parse, toJSON } from '../src/parse.js';
 import { layout } from '../src/layout.js';
 import { draw } from '../src/draw.js';
@@ -16,6 +18,10 @@ import { PALETTE_NAMES } from '../src/palettes.js';
 
 const USAGE = `Usage: tree-render <tree.md|tree.json> [--style NAME] [options]
                   writes <name>.svg and <name>.png (2x) in the current folder, or in --out DIR
+       tree-render --example [--style NAME] [options]
+                  render the bundled example tree (examples/speed-of-wisdom.md)
+       tree-render check <tree.md|tree.json> [--style NAME] [options]
+                  run the style's overlap check only: prints the result, writes no files
        tree-render parse <tree.md|tree.json> [--out tree.json]
                   convert a Markdown tree to canonical JSON (render/TREE-FORMAT.md)
        tree-render --help legacy
@@ -33,7 +39,11 @@ Options (all styles):
   --out DIR             output folder (default: current folder)
   --name N              file name without extension (default: the tree's file name when no
                         --style is given, else the style's name)
-  --no-png              write the SVG only (no browser needed)
+  --no-png              write the SVG only
+  --png-engine chrome|resvg
+                        what draws the PNG. Default: Chrome, Chromium or Edge when one is found
+                        (or CHROME=/path), else resvg (no browser; needs the optional
+                        @resvg/resvg-js package, which npm installs where it can)
   --scale 2             PNG pixel scale (default 2)
   --palette wise-ink|wise-print
                         replace the style's colours: background, branch colours, a red accent
@@ -62,7 +72,8 @@ Options (ribbon, dendrogram, lanes):
                         level-1 branches only)
 
 Exit codes: 0 ok; 1 a branch crosses a label or text overlaps (shorten the text and render
-again); 2 usage error; 3 the PNG needs Chrome or Chromium (set CHROME=/path, or use --no-png).
+again); 2 usage error; 3 nothing to draw the PNG with: no Chrome, Chromium or Edge (set CHROME=/path)
+and no @resvg/resvg-js (or use --no-png).
 `;
 
 const LEGACY_USAGE = `Legacy: the older canvas engine and JSON styles. Kept working, but not developed and not
@@ -70,7 +81,7 @@ recommended for new images. Use the styles in tree-render --help.
 
 Usage: tree-render <tree.md|tree.json> --format 4x5|1x1|16x9|web [options]   framed canvas render
        tree-render carousel <tree.md|tree.json> [options]   cover + one branch card per level-1 node
-       tree-render check <tree.md|tree.json> [options]      the canvas engine's self-check report only
+       tree-render check <tree.md|tree.json> --format 4x5 [options]   the canvas engine's self-check report only
        tree-render <tree.md|tree.json> --style <style.json|name> [--out DIR] [--name N] [--no-png]
                   older JSON styles (render/styles/: river, coggle, v01, v01-thick, coggle-tree,
                   current, options-2026-11-11/...): writes DIR/N.svg, N.png (2x), N.report.json
@@ -96,13 +107,16 @@ check failure (overlap, overflow, fidelity, fonts, markers), 2 on a usage error,
 needs a browser.
 `;
 
-const VALUE_FLAGS = ['root-style', 'style', 'name', 'format', 'theme', 'view', 'labels', 'depth', 'root', 'kicker', 'footer', 'out', 'scale', 'state', 'emit', 'hue', 'font', 'sizes', 'root-run', 's-run', 'palette', 'curve'];
-const BOOL_FLAGS = ['png', 'no-png', 'html', 'help', 'allow-collisions', 'root-box'];
+const VALUE_FLAGS = ['root-style', 'style', 'name', 'format', 'theme', 'view', 'labels', 'depth', 'root', 'kicker', 'footer', 'out', 'scale', 'state', 'emit', 'hue', 'font', 'sizes', 'root-run', 's-run', 'palette', 'curve', 'png-engine'];
+const BOOL_FLAGS = ['png', 'no-png', 'html', 'help', 'allow-collisions', 'root-box', 'example'];
 // Flags of the framed canvas render; with none of them (and no --style) a tree renders statically in the default style
 // (ribbon). --depth is not one: it applies to the coggle styles, so the canvas render needs --format (or another flag here).
 const CANVAS_FLAGS = ['format', 'theme', 'view', 'labels', 'root', 'kicker', 'footer', 'state', 'hue', 'html'];
 
 class UsageError extends Error {}
+
+// The example tree, where the package or a checkout has it (a skill installed on its own does not).
+const EXAMPLE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'examples', 'speed-of-wisdom.md');
 
 function parseArgs(argv) {
   const a = { _: [] };
@@ -180,11 +194,23 @@ async function renderOne(tree, opts, a, out, measure) {
   return rep;
 }
 
+// The start of a render's result line: the files written, or "check" when check wrote none to keep.
+let checkOnly = false;
+const written = (files) => checkOnly ? 'check' : Object.values(files).map(f => path.basename(f)).join(', ');
+
 async function main(argv) {
   const a = parseArgs(argv);
   if (a.help || !argv.length) { process.stdout.write(a._[0] === 'legacy' ? LEGACY_USAGE : USAGE); return 0; }
-  const sub = ['parse', 'carousel', 'check'].includes(a._[0]) ? a._.shift() : null;
+  let sub = ['parse', 'carousel', 'check'].includes(a._[0]) ? a._.shift() : null;
+  if (a.example) {
+    if (!fs.existsSync(EXAMPLE)) throw new UsageError('--example: this copy has no bundled example; give a tree file');
+    a._.unshift(EXAMPLE);
+  }
   const file = a._[0];
+  if (a['png-engine'] != null) {
+    if (!['chrome', 'resvg'].includes(a['png-engine'])) throw new UsageError(`unknown --png-engine "${a['png-engine']}" (have: chrome, resvg)`);
+    process.env.TREE_RENDER_PNG = a['png-engine'];
+  }
 
   if (sub === 'parse' || a.emit === 'json') {
     const json = JSON.stringify(toJSON(readTree(file)), null, 2) + '\n';
@@ -193,6 +219,15 @@ async function main(argv) {
   }
 
   const tree = readTree(file);
+  // check with no canvas flags: the chosen style's own check. The style renders its SVG to a scratch folder
+  // (removed on exit), prints its usual line and gives its usual exit code.
+  if (sub === 'check' && !CANVAS_FLAGS.some(k => a[k] != null)) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-render-check-'));
+    process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
+    Object.assign(a, { out: dir, name: 'check', 'no-png': true });
+    checkOnly = true;
+    sub = null;
+  }
   // No --style (and no canvas flags): the default style, ribbon, named after the tree file.
   const defaultStyle = !a.style && !sub && !CANVAS_FLAGS.some(k => a[k] != null);
   if (COGGLE_STYLE_NAMES.includes(a.style)) {
@@ -216,7 +251,7 @@ async function main(argv) {
     const b = r.L.bounds;
     const hits = a['allow-collisions'] ? [] : findCollisions(r.L);
     const extra = [a.font && `font ${a.font}`, sizes && `sizes ${sizes.join('/')}`, a.depth != null && `depth ${a.depth}`, a['root-run'] && `root run ${a['root-run']}`, a['s-run'] && `S-run ${a['s-run']}`, a.palette && `palette ${a.palette}`].filter(Boolean).join(' · ');
-    console.log(`${Object.values(r.files).map(f => path.basename(f)).join(', ')}  style ${style}${extra ? ' · ' + extra : ''} · ${Math.ceil(b.w + 60)}×${Math.ceil(b.h + 60)} · ${r.L.nodes.length} nodes${hits.length ? ' · FAILED' : ''}`);
+    console.log(`${written(r.files)}  style ${style}${extra ? ' · ' + extra : ''} · ${Math.ceil(b.w + 60)}×${Math.ceil(b.h + 60)} · ${r.L.nodes.length} nodes${hits.length ? ' · FAILED' : ''}`);
     for (const h of hits) console.log(`  error overlap: branch ${h.branch} crosses label ${h.label}`);
     return hits.length ? 1 : 0;
   }
@@ -231,7 +266,7 @@ async function main(argv) {
     if (a.font != null && !FONTS[a.font]) throw new UsageError(`unknown font "${a.font}" (have: ${Object.keys(FONTS).join(', ')})`);
     const r = await renderStyle2(tree, { style, outDir: a.out || '.', name: a.name || (a.style ? undefined : path.basename(file).replace(/\.(md|json|markdown)$/i, '')), png: !a['no-png'], scale: +(a.scale || 2), rootBox: a['root-box'] || a['root-style'] === 'box' ? true : a['root-style'] === 'outline' ? 'outline' : false, rootCentre: a['root-style'] === 'centre', palette: a.palette, font: a.font, curve: a.curve });
     const [, w, h] = /width="(\d+)" height="(\d+)"/.exec(r.svg);
-    console.log(`${Object.values(r.files).map(f => path.basename(f)).join(', ')}  style ${style}${a['root-box'] ? ' (root box)' : a['root-style'] ? ` (root ${a['root-style']})` : ''}${a.palette ? ' · palette ' + a.palette : ''}${a.font ? ' · font ' + a.font : ''}${a.curve ? ' · curve ' + a.curve : ''} · ${w}×${h} · ${r.issues.length ? 'FAILED' : 'ok'}`);
+    console.log(`${written(r.files)}  style ${style}${a['root-box'] ? ' (root box)' : a['root-style'] ? ` (root ${a['root-style']})` : ''}${a.palette ? ' · palette ' + a.palette : ''}${a.font ? ' · font ' + a.font : ''}${a.curve ? ' · curve ' + a.curve : ''} · ${w}×${h} · ${r.issues.length ? 'FAILED' : 'ok'}`);
     for (const x of r.issues) console.log('  error overlap: ' + x);
     if (r.dropped) console.log(`  note: ${style} draws two levels below the root; ${r.dropped} deeper node${r.dropped > 1 ? 's are' : ' is'} not drawn (--style coggle-exact draws every level)`);
     return r.issues.length ? 1 : 0;
@@ -242,7 +277,7 @@ async function main(argv) {
     try { styleFile = findStyle(a.style); } catch (e) { throw new UsageError(e.message); }
     const name = a.name || (a.style ? undefined : path.basename(file).replace(/\.(md|json|markdown)$/i, ''));
     const r = await renderStatic(tree, styleFile, { outDir: a.out || '.', name, measure: await createMeasurer(), png: !a['no-png'], scale: +(a.scale || 2) });
-    console.log(reportLines(Object.values(r.files).map(f => path.basename(f)).join(', '), r.report));
+    console.log(reportLines(written(r.files), r.report));
     return r.report.ok ? 0 : 1;
   }
   const opts = renderOptions(a);

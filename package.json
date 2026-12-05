@@ -1,0 +1,29 @@
+{
+  "name": "tree-render",
+  "version": "0.1.0",
+  "description": "Render a nested bullet list (a question, issue or hypothesis tree) as a left-to-right tree diagram: SVG and PNG.",
+  "private": true,
+  "license": "MIT",
+  "repository": "github:reasoncommons/tree-render",
+  "bin": {
+    "tree-render": "skills/tree-render/render/bin/render.js"
+  },
+  "files": [
+    "skills/tree-render/",
+    "!skills/tree-render/render/test/",
+    "!skills/tree-render/render/out/",
+    "examples/speed-of-wisdom.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "cd skills/tree-render/render && node --test"
+  },
+  "dependencies": {
+    "opentype.js": "^2.0.0"
+  },
+  "optionalDependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}

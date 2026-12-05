@@ -4,50 +4,69 @@
 //   node scripts/png.js in.html --width 390 --height 844 [--out x.png] [--scale 2] [--full]
 // An SVG is wrapped in a minimal HTML page and shot at its own width × height. An HTML page is loaded
 // in an iframe of exactly width × height (Chrome floors its window at 500 px, so a phone width needs the
-// iframe). Browser: $CHROME, else Google Chrome at the macOS default path, else Playwright's chromium or
-// headless shell under ~/Library/Caches/ms-playwright (or ~/.cache/ms-playwright).
+// iframe). Browser: $CHROME, else Chrome, Chromium or Edge at the usual macOS, Linux and Windows places and on
+// PATH, else Playwright's chromium or headless shell in its cache. With no browser, an SVG is drawn by resvg
+// instead (png-resvg.js), when @resvg/resvg-js is installed; $TREE_RENDER_PNG=chrome|resvg forces one.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL, fileURLToPath } from 'node:url';
+import { resvgAvailable, svgToPngResvg } from './png-resvg.js';
 
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+// Where a browser may be, best first, for `platform` (a process.platform value). Entries are absolute paths.
+export function browserCandidates(env = process.env, platform = process.platform, home = os.homedir()) {
+  if (platform === 'darwin') {
+    const apps = ['Google Chrome.app/Contents/MacOS/Google Chrome', 'Chromium.app/Contents/MacOS/Chromium', 'Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary', 'Microsoft Edge.app/Contents/MacOS/Microsoft Edge'];
+    return ['/Applications', path.join(home, 'Applications')].flatMap(root => apps.map(a => path.join(root, a)));
+  }
+  if (platform === 'win32') {
+    const w = path.win32;
+    const roots = [env.PROGRAMFILES, env['PROGRAMFILES(X86)'], env.LOCALAPPDATA].filter(Boolean);
+    const apps = [['Google', 'Chrome', 'Application', 'chrome.exe'], ['Chromium', 'Application', 'chrome.exe'], ['Microsoft', 'Edge', 'Application', 'msedge.exe']];
+    return [...apps.flatMap(a => roots.map(root => w.join(root, ...a))), ...onPath(['chrome.exe', 'chromium.exe', 'msedge.exe'], env, w, ';')];
+  }
+  const names = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'];
+  return [...onPath(names, env, path.posix, ':'), ...['/usr/bin', '/usr/local/bin', '/snap/bin', '/opt/google/chrome'].flatMap(d => names.map(n => path.posix.join(d, n)))];
+}
+function onPath(names, env, p, sep) {
+  const dirs = (env.PATH || env.Path || '').split(sep).filter(Boolean);
+  return names.flatMap(n => dirs.map(d => p.join(d, n)));
+}
 
-export function findBrowser(env = process.env) {
-  if (env.CHROME) return fs.existsSync(env.CHROME) ? env.CHROME : null;
-  if (fs.existsSync(MAC_CHROME)) return MAC_CHROME;
-  for (const p of ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser']) if (fs.existsSync(p)) return p;
-  return playwrightBrowser();
+// The browser to use, or null. A $CHROME that does not exist gives null, not a guess.
+export function findBrowser(env = process.env, { platform = process.platform, exists = fs.existsSync, home = os.homedir() } = {}) {
+  if (env.CHROME) return exists(env.CHROME) ? env.CHROME : null;
+  return browserCandidates(env, platform, home).find(p => exists(p)) || playwrightBrowser(env, home, exists);
 }
 export { playwrightBrowser };
 
-function playwrightBrowser() {
-  const roots = [path.join(os.homedir(), 'Library', 'Caches', 'ms-playwright'), path.join(os.homedir(), '.cache', 'ms-playwright')];
+function playwrightBrowser(env = process.env, home = os.homedir(), exists = fs.existsSync) {
+  const roots = [path.join(home, 'Library', 'Caches', 'ms-playwright'), path.join(home, '.cache', 'ms-playwright'), ...(env.LOCALAPPDATA ? [path.join(env.LOCALAPPDATA, 'ms-playwright')] : [])];
   const found = [];
   for (const root of roots) {
-    if (!fs.existsSync(root)) continue;
-    for (const d of fs.readdirSync(root).sort().reverse()) {
+    if (!exists(root)) continue;
+    for (const d of safeList(root).sort().reverse()) {
       const base = path.join(root, d);
       if (d.startsWith('chromium_headless_shell-')) {
-        for (const sub of safeList(base)) found.push(path.join(base, sub, 'chrome-headless-shell'));
+        for (const sub of safeList(base)) found.push(path.join(base, sub, 'chrome-headless-shell'), path.join(base, sub, 'chrome-headless-shell.exe'));
       } else if (d.startsWith('chromium-')) {
         for (const sub of safeList(base)) {
           found.push(path.join(base, sub, 'Chromium.app', 'Contents', 'MacOS', 'Chromium'));
           found.push(path.join(base, sub, 'Google Chrome for Testing.app', 'Contents', 'MacOS', 'Google Chrome for Testing'));
-          found.push(path.join(base, sub, 'chrome'));
+          found.push(path.join(base, sub, 'chrome'), path.join(base, sub, 'chrome.exe'));
         }
       }
     }
   }
-  return found.find(p => fs.existsSync(p)) || null;
+  return found.find(p => exists(p)) || null;
 }
 function safeList(d) { try { return fs.readdirSync(d); } catch { return []; } }
 
 export class NoBrowserError extends Error {}
 function browserOrThrow() {
   const b = findBrowser();
-  if (!b) throw new NoBrowserError('tree-render: PNG needs Google Chrome or Chromium. Install Chrome, set CHROME=/path/to/chrome, or run `npx playwright install chromium`. SVG and HTML output do not need it.');
+  if (!b) throw new NoBrowserError('tree-render: PNG needs Google Chrome, Chromium or Edge (set CHROME=/path/to/chrome if it is installed somewhere unusual), or the optional @resvg/resvg-js package (`npm install @resvg/resvg-js`). The SVG needs neither: use --no-png.');
   return b;
 }
 const isHeadlessShell = b => /headless[-_]shell/.test(b);
@@ -103,16 +122,33 @@ function svgPage(svg, probe = false) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden}body{visibility:hidden}svg{display:block}</style></head><body>${svg}${probe ? PROBE : ''}${FONT_GATE}</body></html>`;
 }
 
+// Which engine draws an SVG's PNG: 'chrome' or 'resvg'. $TREE_RENDER_PNG forces one; otherwise a browser when
+// there is one (the reference rendering), else resvg when it is installed.
+export function pngEngine(env = process.env) {
+  const want = env.TREE_RENDER_PNG;
+  if (want && !['chrome', 'resvg', 'auto'].includes(want)) throw new Error(`TREE_RENDER_PNG: unknown engine "${want}" (have: chrome, resvg)`);
+  if (want === 'chrome' || want === 'resvg') return want;
+  return !findBrowser(env) && resvgAvailable() ? 'resvg' : 'chrome';
+}
+
+let noted = false;
 // SVG string → PNG of exactly its width × height × scale.
-export function svgToPng(svg, { out, scale = 1 }) {
+export function svgToPng(svg, { out, scale = 1, engine = pngEngine() }) {
   const { width, height } = svgSize(svg);
+  if (engine === 'resvg') {
+    if (!resvgAvailable()) throw new NoBrowserError('tree-render: the resvg PNG engine needs the optional @resvg/resvg-js package (`npm install @resvg/resvg-js`).');
+    if (!process.env.TREE_RENDER_PNG && !noted) { noted = true; process.stderr.write('tree-render: no Chrome, Chromium or Edge found, so the PNG is drawn by resvg (text can sit a fraction of a pixel differently; set CHROME=/path/to/chrome for the reference rendering)\n'); }
+    fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
+    svgToPngResvg(svg, { out, width: width * scale });
+    return { out, width: width * scale, height: height * scale, engine };
+  }
   const dir = tmpDir();
   try {
     const page = path.join(dir, 'page.html');
     fs.writeFileSync(page, svgPage(svg));
     shoot(page, { width, height, scale, out });
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
-  return { out, width: width * scale, height: height * scale };
+  return { out, width: width * scale, height: height * scale, engine };
 }
 
 // Loads the SVG's fonts in the browser and reports whether Apfel Grotezk is used (glyph widths at 40 px

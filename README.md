@@ -15,7 +15,7 @@ Question trees, issue trees, hypothesis trees, argument maps and mind-map-style 
 Five styles: `ribbon` is the default; pick another with `--style`:
 
 ```bash
-node bin/render.js ../../../examples/speed-of-wisdom.md --style coggle-exact --out out
+npx -y github:reasoncommons/tree-render --example --style coggle-exact --out out
 ```
 
 Some useful variants: ribbon in a site's own palette and font, ribbon with Coggle's curves, Coggle's look in a print palette, and a one-level tree.
@@ -47,7 +47,7 @@ The full example is [examples/speed-of-wisdom.md](examples/speed-of-wisdom.md). 
 
 ## Options
 
-The most useful: `--style NAME`, `--palette wise-ink|wise-print` (other colours, with a red "So…" branch), `--font NAME`, `--depth N`, `--no-png`, `--out DIR`. See [SKILL.md](skills/tree-render/SKILL.md) for what each style is for and the main options, [TREE-FORMAT.md](skills/tree-render/render/TREE-FORMAT.md) for the input format (Markdown or JSON), and `node bin/render.js --help` for everything.
+The most useful: `--style NAME`, `--palette wise-ink|wise-print` (other colours, with a red "So…" branch), `--font NAME`, `--depth N`, `--no-png`, `--out DIR`. See [SKILL.md](skills/tree-render/SKILL.md) for what each style is for and the main options, [TREE-FORMAT.md](skills/tree-render/render/TREE-FORMAT.md) for the input format (Markdown or JSON), and `npx -y github:reasoncommons/tree-render --help` for everything.
 
 ## No install: paste a prompt
 
@@ -62,11 +62,9 @@ Turn my material (at the end) into a tree diagram using tree-render: https://git
 - If my material reaches a conclusion, make it the last main point, starting "So".
 Output the tree as Markdown: an H1 title, then nested "- " bullets indented two spaces, the first bullet being the root, and **lead** in bold. Then list any wording you drafted rather than took from me.
 
-2. RENDER, if you can run commands. Save the tree as tree.md, then:
-  git clone --depth 1 https://github.com/reasoncommons/tree-render /tmp/tree-render
-  cd /tmp/tree-render/skills/tree-render/render && npm install
-  node bin/render.js /path/to/tree.md --out out
-This writes out/tree.png and out/tree.svg. The PNG needs Chrome; without it, add --no-png and use the SVG. Exit code 1 means a branch crosses a label: shorten the text and render again, never shrink the type. Look at the image before showing it to me.
+2. RENDER, if you can run commands (needs Node 20 or later). Save the tree as tree.md, then:
+  npx -y github:reasoncommons/tree-render tree.md --out out
+This writes out/tree.png and out/tree.svg. Exit code 1 means a branch crosses a label: shorten the text and render again, never shrink the type. Look at the image before showing it to me.
 
 3. PREVIEW, if you can't run commands. Make one HTML page that draws the tree as SVG:
 - Left to right; the root in a grey (#d0d0d0) box; each main point's branch a thick curve in its own colour (#7aa3e5 #67d7c4 #9ed56b #ebd95f #efa670 #e68782), its points on thinner curves in the same colour.
@@ -86,19 +84,23 @@ Install the skill with the [skills](https://www.npmjs.com/package/skills) CLI. I
 npx skills add reasoncommons/tree-render
 ```
 
-It asks which agents to install for, and whether for this project or for all your projects (add `-g` for all). Then ask your agent to "draw this as a tree" and give it your notes or bullet list. The skill tells it how to tighten the text, render the image and check the result. The first time, the agent runs `npm install` in the skill's `render/` folder, so you need Node 20 or later, and Chrome for the PNG.
+It asks which agents to install for, and whether for this project or for all your projects (add `-g` for all). Then ask your agent to "draw this as a tree" and give it your notes or bullet list. The skill tells it how to tighten the text, render the image and check the result. The agent runs the renderer with `npx`, so you need Node 20 or later and nothing else.
 
 ## Try it from code
 
-Needs Node 20 or later, and Chrome (for the PNG).
+One command, with Node 20 or later:
 
 ```bash
-git clone --depth 1 https://github.com/reasoncommons/tree-render && cd tree-render/skills/tree-render/render
-npm install
-node bin/render.js ../../../examples/speed-of-wisdom.md --out out
+npx -y github:reasoncommons/tree-render --example --out out
 ```
 
-That writes `out/speed-of-wisdom.png` and `out/speed-of-wisdom.svg`. No Chrome? Add `--no-png` and use the SVG.
+That fetches the renderer from GitHub and writes `out/speed-of-wisdom.png` and `out/speed-of-wisdom.svg` from the bundled [example](examples/speed-of-wisdom.md). For your own tree, give the file in place of `--example`:
+
+```bash
+npx -y github:reasoncommons/tree-render tree.md --out out
+```
+
+The PNG is drawn by Chrome, Chromium or Edge when one is installed, and otherwise by [resvg](https://github.com/yisibl/resvg-js), which needs no browser. To have a `tree-render` command, `npm install -g github:reasoncommons/tree-render`. It is not on the npm registry.
 
 ![The full tree drawn by tree-render: "How fast should we develop AI?" on the left, five tapered ribbons curving right to five bold-led answers (the last, the conclusion, in red), each with three or four short points on hairlines.](docs/images/hero-ribbon.png)
 

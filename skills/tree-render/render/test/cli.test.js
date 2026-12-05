@@ -81,6 +81,40 @@ test('carousel --png writes 5 PNGs that pass checks', { skip }, () => {
   assert.equal(pngs.length, 5);
 });
 
+test('check with no canvas flags: the chosen style\'s overlap check, no files written', () => {
+  const before = fs.readdirSync(dir).length;
+  const ok = cli('check', path.join(EXAMPLES, 'speed-of-wisdom.md'));
+  assert.equal(ok.code, 0, ok.err);
+  assert.match(ok.out, /^check  style ribbon · \d+×\d+ · ok/);
+  const cg = cli('check', path.join(EXAMPLES, 'speed-of-wisdom.md'), '--style', 'coggle-exact');
+  assert.equal(cg.code, 0, cg.err);
+  assert.match(cg.out, /^check  style coggle-exact/);
+  // Style options pass through, and the exit code is the render's own.
+  const lanes = cli('check', path.join(FIXTURES, 'v01-q2.json'), '--style', 'lanes', '--root-style', 'box', '--out', out('never'));
+  assert.equal(lanes.code, cli(path.join(FIXTURES, 'v01-q2.json'), '--style', 'lanes', '--root-style', 'box', '--no-png', '--out', out('chk')).code);
+  assert.match(lanes.out, /^check  style lanes \(root box\)/);
+  fs.rmSync(out('chk'), { recursive: true, force: true });
+  assert.equal(fs.readdirSync(dir).length, before);
+});
+
+test('--example renders the bundled example; --png-engine is validated', () => {
+  const r = cli('--example', '--no-png', '--out', out('ex'));
+  assert.equal(r.code, 0, r.err);
+  assert.ok(fs.existsSync(out('ex/speed-of-wisdom.svg')));
+  const bad = cli('--example', '--png-engine', 'cairo', '--out', out('ex'));
+  assert.equal(bad.code, 2);
+  assert.match(bad.err, /unknown --png-engine/);
+});
+
+test('the root package.json installs the CLI: bin, dependencies and a files whitelist that holds what the CLI loads', () => {
+  const root = path.resolve(here, '..', '..', '..', '..');
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')), own = JSON.parse(fs.readFileSync(path.join(here, '..', 'package.json'), 'utf8'));
+  assert.equal(path.resolve(root, pkg.bin['tree-render']), BIN);
+  assert.deepEqual(pkg.dependencies, own.dependencies);
+  assert.deepEqual(pkg.optionalDependencies, own.optionalDependencies);
+  assert.ok(pkg.files.includes('skills/tree-render/') && pkg.files.includes('examples/speed-of-wisdom.md'));
+});
+
 test('check: prints the report and writes nothing; exit 1 on a hard failure', () => {
   const ok = cli('check', LEADS, '--format', '16x9', '--root', '2', '--labels', 'lead');
   assert.equal(ok.code, 0, ok.err);

@@ -23,15 +23,17 @@ Write the tree as Markdown ([render/TREE-FORMAT.md](render/TREE-FORMAT.md)): an 
 
 ## 2. Render
 
-Setup, once: Node 20 or later, then `npm install` in this skill's `render/` folder (`skills/tree-render/render/` in the repo). For the PNG you need Chrome or Chromium (set `CHROME=/path/to/chrome` if it isn't found); without one, use `--no-png` and the SVG.
-
-From `skills/tree-render/render/`:
+One command, with Node 20 or later and nothing to set up (npx fetches the renderer from GitHub the first time, then uses its cache):
 
 ```
-node bin/render.js tree.md --out out
+npx -y github:reasoncommons/tree-render tree.md --out out
 ```
 
-This writes `out/tree.svg` and `out/tree.png` (at 2x) in the default style, `ribbon`. With `--style NAME` the files are named after the style unless you add `--name NAME`.
+This writes `out/tree.svg` and `out/tree.png` (at 2x) in the default style, `ribbon`. With `--style NAME` the files are named after the style unless you add `--name NAME`. To try it before you have a tree, `--example` in place of `tree.md` renders the bundled example.
+
+The PNG is drawn by Chrome, Chromium or Edge when one is installed (set `CHROME=/path/to/chrome` if it isn't found). With no browser it is drawn by resvg instead, which npm installs along with the renderer; the result is the same to the eye. `--no-png` writes the SVG only.
+
+Offline, or working in a checkout of the repo: run `npm install` once in this skill's `render/` folder, then run `node bin/render.js tree.md --out out` from there; the options are the same.
 
 Pick a style by purpose:
 
@@ -46,12 +48,12 @@ Pick a style by purpose:
 For example:
 
 ```
-node bin/render.js tree.md --style ribbon --palette wise-ink --root-style centre --out out
+npx -y github:reasoncommons/tree-render tree.md --style ribbon --palette wise-ink --root-style centre --out out
 ```
 
 The [gallery](../../docs/gallery.md) shows each style and the main options on one tree, with the command for each.
 
-Main options (the full list is in `node bin/render.js --help`):
+Main options (the full list is in `--help`):
 
 - `--palette wise-ink|wise-print`: the Wisdom and AI site's colours, with a red accent on the "So" branch. Without it each style keeps its own colours.
 - `--font arimo|plex|atkinson|bricolage|merriweather|plexmono|quattro`: set the text in another embedded font.
@@ -60,11 +62,11 @@ Main options (the full list is in `node bin/render.js --help`):
 - `--depth N` (`coggle-exact`, `coggle-thin`): show only N levels below the root.
 - `--sizes 22,17,15,14` (`coggle-exact`, `coggle-thin`): font sizes in px for the root, level 1, level 2 and deeper. Choose from the leaf size up: fix the leaf (14–16 px on desktop), level 1 at about 1.2x, the root at about 1.6x; leaf 15 gives `--sizes 24,18,15,15`.
 - `--root-run` and `--s-run` (`coggle-exact`, `coggle-thin`): how wide the root's branches run; see [coggle-curvature.md](../../docs/design/references/coggle-curvature.md).
-- `--no-png`, `--scale N`, `--name N`, `--out DIR`.
+- `--no-png`, `--png-engine chrome|resvg`, `--scale N`, `--name N`, `--out DIR`.
 
-A node in JSON may also set `colour` and `textSize` (coggle styles). To convert Markdown to JSON: `node bin/render.js parse tree.md --out tree.json`.
+A node in JSON may also set `colour` and `textSize` (coggle styles). To convert Markdown to JSON: `npx -y github:reasoncommons/tree-render parse tree.md --out tree.json`. To run a style's overlap check without writing files: `npx -y github:reasoncommons/tree-render check tree.md --style lanes`.
 
-Exit codes: 0 ok; 1 a branch crosses a label or text overlaps (the files are still written); 2 a usage error; 3 no browser for the PNG.
+Exit codes: 0 ok; 1 a branch crosses a label or text overlaps (the files are still written); 2 a usage error; 3 nothing to draw the PNG with (no browser and no resvg).
 
 ## 3. Look, then fix
 
@@ -79,4 +81,4 @@ Fix problems by changing the content: shorten a string, cut a clause, drop a lea
 
 ## Not in scope
 
-Deciding the argument itself (that comes from the source), flowcharts, and the interactive view (parked). `--help legacy` lists the older canvas engine (`--format`, `--theme`, `carousel`, `--html`, `check`) and JSON styles; don't use them for new images.
+Deciding the argument itself (that comes from the source), flowcharts, and the interactive view (parked). `--help legacy` lists the older canvas engine (`--format`, `--theme`, `carousel`, `--html`) and JSON styles; don't use them for new images.

@@ -1,4 +1,4 @@
-// Docs smoke test: every `node … render.js …` command (fenced or inline code) in README.md, SKILL.md or docs/gallery.md runs and
+// Docs smoke test: every renderer command (`node … render.js …` or `npx -y github:reasoncommons/tree-render …`, fenced or inline code) in README.md, SKILL.md or docs/gallery.md runs and
 // exits 0 against the examples (with --no-png), and every flag the docs use is listed in --help. Keeps the
 // docs from drifting from the CLI.
 import { test } from 'node:test';
@@ -17,24 +17,25 @@ const EXAMPLE = path.join(EXAMPLES, 'speed-of-wisdom.md');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-render-docs-'));
 test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-// Commands that run the renderer: lines inside fenced blocks, and inline code spans: from `node` up to a `&&`, `;` or `#` comment.
+// Commands that run the renderer: lines inside fenced blocks, and inline code spans: from `node` or `npx` up to a `&&`, `;` or `#` comment.
+const RUNNER = String.raw`(?:node\s+\S*render\.js\b|npx\s+(?:-y\s+)?github:reasoncommons/tree-render(?=\s|$))`;
 export function docCommands(md) {
   const cmds = [];
   let fenced = false;
   for (const line of md.split('\n')) {
     if (/^\s*```/.test(line)) { fenced = !fenced; continue; }
     if (!fenced) continue;
-    const m = /(?:^\s*|&&\s*|;\s*)(node\s+\S*render\.js\b[^&;#]*)/.exec(line);
+    const m = new RegExp(`(?:^\\s*|&&\\s*|;\\s*)(${RUNNER}[^&;#]*)`).exec(line);
     if (m) cmds.push(m[1].trim());
   }
-  for (const m of md.matchAll(/`(node\s+\S*render\.js\b[^`]*)`/g)) cmds.push(m[1].trim()); // inline code
+  for (const m of md.matchAll(new RegExp('`(' + RUNNER + '[^`]*)`', 'g'))) cmds.push(m[1].trim()); // inline code
   return cmds;
 }
 
 // Placeholders and paths in a doc command → real files: the tree → the bundled example (or its JSON),
 // --out → a fresh folder, relative paths as seen from skills/tree-render/render/.
 function resolveArgs(cmd, i) {
-  const toks = cmd.split(/\s+/).slice(1);
+  const toks = cmd.replace(new RegExp('^' + RUNNER), 'render.js').split(/\s+/);
   const json = path.join(dir, 'tree.json');
   const args = toks.map((t, k) => {
     if (/render\.js$/.test(t)) return BIN;
