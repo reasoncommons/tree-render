@@ -41,6 +41,7 @@ Any node (the root, a level-1 node or a leaf) can link to a page. Put a Markdown
 
 - The node's whole label becomes the link, not just the linked words. Wrap the whole bullet (or the bold lead) in the link to make that clear in the source.
 - One link per node: if a bullet has several, the first one is used.
+- Images (`![alt](src)`) and links in `A:` lines don't count. A URL may hold one level of parentheses, as Wikipedia's do; one with spaces or control characters is ignored.
 - In JSON, set `url` on the node. An explicit `url` wins over a link in `text`.
 - `javascript:`, `vbscript:` and `data:` URLs are dropped. Relative URLs (`/about`, `#q2`) are kept as written, so they resolve against the page the SVG is on.
 

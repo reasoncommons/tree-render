@@ -42,6 +42,12 @@ test('parse: the first Markdown link in a bullet sets the node url; the text is 
   assert.equal(b.children[0].text, 'Bad scheme');
 });
 
+test('parse: an A: line with a link links nothing (answers are not drawn)', () => {
+  const { root } = parse('- Root\n  - Q\n    - A: see [this](https://x.org)\n');
+  assert.equal(root.children[0].url, undefined);
+  assert.equal(root.children[0].answer, 'see this');
+});
+
 test('parse: JSON url round-trips; an explicit url wins over a link in the text; unsafe urls are dropped', () => {
   const t = parse(MD);
   const j = toJSON(t);
@@ -62,6 +68,10 @@ test('firstLink and safeUrl', () => {
   assert.equal(safeUrl(' java\tscript:x'), null);
   assert.equal(safeUrl('mailto:a@b.org'), 'mailto:a@b.org');
   assert.equal(safeUrl(''), null);
+  assert.equal(safeUrl('http://x.org/\u0001'), null, 'control characters are illegal in XML');
+  assert.equal(firstLink('![alt](https://x.org/i.png) and [y](https://y.org)'), 'https://y.org', 'images are not links');
+  assert.equal(firstLink('[rel](/docs/page#q2)'), '/docs/page#q2');
+  assert.equal(firstLink('[sp](<https://x.org/a b>)'), null);
 });
 
 const URLS = ['https://example.org/root', 'https://example.org/lead?a=1&amp;b=2', 'https://example.org/leaf', 'https://example.org/later'];
@@ -88,8 +98,19 @@ for (const style of STYLE2_NAMES) {
     assert.match(linked, /xmlns:xlink=/);
     assert.doesNotMatch(plain, /<a |xlink|tr-link/);
     assert.equal(unlink(linked), plain);
+    const boxed = drawStyle2(parse(MD), style, { rootBox: true }).toSVG();
+    assert.equal(anchors(boxed)[0][1], 'https://example.org/root', 'root link with the root box');
   });
 }
+
+test('a link-free example renders exactly as without link support (same SVG as its link-stripped parse)', async () => {
+  const md = readExample('speed-of-wisdom.md');
+  assert.doesNotMatch(md, /\]\(/);
+  const S = coggleStyle('coggle-exact'), T = await createCoggleText(S.font);
+  const svg = drawCoggle(coggleLayout(parse(md), T, { style: S }), { fontCSS: '', style: S });
+  assert.doesNotMatch(svg, /<a |xlink|tr-link/);
+  assert.doesNotMatch(drawStyle2(parse(md), 'ribbon').toSVG(), /<a |xlink|tr-link/);
+});
 
 test('examples/linked-tree.md has six links and renders them in coggle-exact', async () => {
   const tree = parse(readExample('linked-tree.md'));

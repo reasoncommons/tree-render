@@ -6,18 +6,29 @@
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const n2 = (v) => +(+v).toFixed(2);
 
-// The first Markdown link's URL in s ([text](url), [text](<url>) or [text](url "title"); the URL may hold one level
-// of parentheses, as Wikipedia's do), or null.
+// A Markdown link: [text](destination), the destination holding at most one level of parentheses (as Wikipedia
+// URLs do). parse.js clean() uses the same pattern to reduce links to their text, so what is stripped and what is
+// linked agree. Group 1: the text; group 2: the destination (url, <url>, url "title").
+export const LINK_SRC = String.raw`\[([^\]]+)\]\(((?:[^()]|\([^()]*\))*)\)`;
+
+// The first Markdown link's URL in s ([text](url), [text](<url>) or [text](url "title")), or null. Images
+// (![alt](src)) are not links.
 export function firstLink(s) {
-  const m = /\[[^\]]+\]\(\s*<?((?:[^()\s<>]|\([^()\s]*\))+)>?(?:\s+"[^"]*")?\s*\)/.exec(String(s));
-  return m ? safeUrl(m[1]) : null;
+  for (const m of String(s).matchAll(new RegExp(LINK_SRC, 'g'))) {
+    if (m.index > 0 && s[m.index - 1] === '!') continue;
+    const dest = m[2].trim().replace(/\s+"[^"]*"$/, '').replace(/^<(.*)>$/, '$1').trim();
+    if (/\s/.test(dest)) return null; // not a URL we can use
+    return safeUrl(dest);
+  }
+  return null;
 }
 
-// A URL fit to put in an href: trimmed, and never a script or data URL. null for anything else.
+// A URL fit to put in an href: trimmed, no control characters (illegal in XML), and never a script or data URL.
+// null for anything else.
 export function safeUrl(u) {
   if (typeof u !== 'string') return null;
   const s = u.trim();
-  if (!s || /^(javascript|vbscript|data):/i.test(s.replace(/[\s\u0000-\u001f]/g, ''))) return null;
+  if (!s || /[\u0000-\u001f\u007f]/.test(s) || /^(javascript|vbscript|data):/i.test(s.replace(/\s/g, ''))) return null;
   return s;
 }
 
