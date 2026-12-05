@@ -13,7 +13,8 @@ test('detectFormat: json, mm (by content or file name), markdown, outline', () =
   assert.equal(detectFormat(MM), 'mm');
   assert.equal(detectFormat('<map version="0.9.0"><node TEXT="a"/></map>'), 'mm');
   assert.equal(detectFormat('\n  <!-- c -->\n<map>'), 'mm');
-  assert.equal(detectFormat('whatever', 'tree.MM'), 'mm');
+  assert.equal(detectFormat('<whatever', 'tree.MM'), 'mm');
+  assert.equal(detectFormat('- a .mm file already turned into Markdown', 'tree.mm'), 'markdown');
   assert.equal(detectFormat(readExample('speed-of-wisdom.md')), 'markdown');
   assert.equal(detectFormat(OUTLINE), 'outline');
   assert.equal(detectFormat('Root\n  * one\n  * two'), 'outline');

@@ -8,7 +8,7 @@ import { parse } from './parse.js';
 export function detectFormat(text, filename = '') {
   const s = String(text).replace(/^\uFEFF/, '');
   if (/^\s*\{/.test(s)) return 'json';
-  if (/\.mm$/i.test(filename) || /^\s*(<\?xml[\s\S]*?\?>\s*)?(<!--[\s\S]*?-->\s*)*<map[\s>]/.test(s)) return 'mm';
+  if ((/\.mm$/i.test(filename) && /^\s*</.test(s)) || /^\s*(<\?xml[\s\S]*?\?>\s*)?(<!--[\s\S]*?-->\s*)*<map[\s>]/.test(s)) return 'mm';
   if (/^\s*-\s+\S/m.test(s)) return 'markdown';
   return 'outline';
 }

@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- web/index.html: the page template for npm run build:web, which puts the bundled web/app.js in place of the
+     placeholder script below. Desktop tool, light theme, system UI font. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tree render</title>
+<style>
+:root { --ink: #1f2328; --muted: #656d76; --line: #d0d7de; --bar: #f6f8fa; --warn: #9a6700; --err: #cf222e; --accent: #0969da; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #fff; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 14px; padding: 7px 14px; border-bottom: 1px solid var(--line); background: var(--bar); }
+header h1 { font-size: 14px; font-weight: 600; margin: 0 6px 0 0; }
+label { display: flex; align-items: center; gap: 5px; color: var(--muted); }
+label.off { opacity: .45; }
+select, button { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 5px; padding: 3px 7px; }
+button { cursor: pointer; } button:hover { border-color: var(--muted); }
+.spacer { flex: 1; }
+main { flex: 1; display: flex; min-height: 0; }
+#left { width: 36%; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+#help { padding: 7px 12px; color: var(--muted); border-bottom: 1px solid var(--line); }
+#help a, #empty a { color: var(--accent); }
+textarea { flex: 1; border: 0; resize: none; padding: 10px 12px; font: 12.5px/1.55 ui-monospace, Menlo, Consolas, monospace; color: var(--ink); outline: none; tab-size: 2; }
+#status { border-top: 1px solid var(--line); padding: 7px 12px; min-height: 34px; max-height: 30%; overflow: auto; background: var(--bar); }
+#status div { margin: 1px 0; } .warn { color: var(--warn); } .error { color: var(--err); } .note { color: var(--muted); }
+#right { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+#viewbar { display: flex; justify-content: flex-end; gap: 6px; padding: 5px 10px; border-bottom: 1px solid var(--line); }
+#preview { flex: 1; overflow: auto; position: relative; }
+#preview img { display: block; margin: auto; }
+#preview.fit img { max-width: 100%; max-height: 100%; position: absolute; inset: 0; }
+#empty { padding: 40px; color: var(--muted); }
+#empty pre { color: var(--ink); background: var(--bar); padding: 10px 12px; border-radius: 5px; display: inline-block; }
+body.drag::after { content: "Drop a .md, .json, .mm or .txt tree"; position: fixed; inset: 0; display: grid; place-items: center; background: rgba(255,255,255,.85); border: 2px dashed var(--accent); font-size: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tree render</h1>
+  <label>Style <select id="style"></select></label>
+  <label>Palette <select id="palette"><option value="">none</option></select></label>
+  <label>Font <select id="font"><option value="">default</option></select></label>
+  <label id="rootLabel">Root <select id="root"></select></label>
+  <button id="open" title="Open a .md, .json, .mm (FreeMind / Coggle) or .txt outline file; or drop one on the page">Open file</button>
+  <input id="file" type="file" accept=".md,.markdown,.json,.mm,.txt" hidden>
+  <span class="spacer"></span>
+  <button id="svg">Download SVG</button>
+  <button id="png">Download PNG</button>
+  <button id="link" title="The tree is stored in the link itself. Nothing is uploaded, but anyone with the link can read it.">Copy link</button>
+</header>
+<main>
+  <section id="left">
+    <div id="help">A good tree is short: a question, 3–5 main points each opening with a <b>**bold lead**</b>, 2–4 short points under each. <a href="https://github.com/reasoncommons/tree-render/blob/main/skills/tree-render/CONTENT-GUIDE.md" target="_blank" rel="noopener">Content guide</a></div>
+    <textarea id="text" spellcheck="false" wrap="off" aria-label="Tree text"></textarea>
+    <div id="status" aria-live="polite"></div>
+  </section>
+  <section id="right">
+    <div id="viewbar"><button id="zoom" title="Fit the picture to the pane, or show it at 100%">100%</button></div>
+    <div id="preview" class="fit"></div>
+  </section>
+</main>
+<script>/* app */</script>
+</body>
+</html>
