@@ -23,6 +23,8 @@ Write the tree as Markdown ([render/TREE-FORMAT.md](render/TREE-FORMAT.md)): an 
 
 To make a node clickable in the SVG, put a Markdown link in its bullet: `- [How do I draw a good tree?](https://example.org)`, or `- **[Decide the words first,](https://example.org/guide)** then draw them.` The node's whole label becomes the link (the first link if there are several), in every style. Links work when the SVG is inlined in a page or embedded with `<object>`, not with `<img>`; the PNG has none. See [Links](render/TREE-FORMAT.md#links) and [examples/linked-tree.md](../../examples/linked-tree.md).
 
+Before you render, have the content critiqued (step 4).
+
 ## 2. Render
 
 One command, with Node 20 or later and nothing to set up (npx fetches the renderer from GitHub the first time, then uses its cache):
@@ -80,6 +82,15 @@ Always open the PNG and look at it. Check that:
 - the branches look roughly balanced.
 
 Fix problems by changing the content: shorten a string, cut a clause, drop a leaf, merge two branches. Never fix them by shrinking the type. Render again; expect two or three rounds.
+
+## 4. Critique (required)
+
+Get a cold read twice: on the drafted content, before the first render, and on the first render. Use one or two independent subagents (a fresh chat if you have none). Give each the material and the checklist below, not your own view of it, and ask for its top problems in order, each with a concrete fix.
+
+- **Content** (give it the source and the tree Markdown): is level 1 MECE, with no overlaps and nothing major missing? Are the nodes assertions, not topics? Do the bold leads alone, top to bottom, tell the argument? Is the root a plain question of about 8 words or fewer, and is every string within the length limits? Do the branches have 2–4 leaves each, roughly balanced? Is any qualifier dropped, claim added or "should" turned into "does"?
+- **Visual** (give it the PNG): can every label be read at the size the image will be shown? Does anything overlap, crowd or clip? Does any leaf wrap to three lines? Do the branches look balanced, and does the eye go root, then leads, then leaves?
+
+Apply the points with judgment: take what makes the tree clearer or truer to the source; skip anything that would invent a claim or shrink the type, and tell the user what you skipped and why. Re-render and look again (step 3). If the fixes changed the image a lot, get one more visual critique.
 
 ## Not in scope
 
