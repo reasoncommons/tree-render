@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import opentype from 'opentype.js';
+import { XLINK_NS, LINK_CSS, linkStart, LINK_END } from '../links.js';
 
 export const FONT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'fonts');
 export const FAMILY = 'IBM Plex Sans';
@@ -108,13 +109,16 @@ const n = (v) => +v.toFixed(2);
 // A drawing surface in free coordinates. Elements are SVG strings; text lines and strokes are also kept as
 // geometry, so toSVG can crop to the content and check() can find text colliding with text or with ink.
 export class Canvas {
-  constructor({ bg = '#ffffff' } = {}) { this.bg = bg; this.els = []; this.texts = []; this.strokes = []; this.blockId = 0; }
+  constructor({ bg = '#ffffff' } = {}) { this.bg = bg; this.els = []; this.texts = []; this.strokes = []; this.blockId = 0; this.links = 0; }
 
   // Draws block b with its top at `top`. align: 'start' (x is the left edge), 'end' (x is the right edge) or
-  // 'middle'. style: { lead: { fill }, cont: { fill }, family? }. Returns the block's box.
-  text(b, x, top, { align = 'start', lead = { fill: '#000' }, cont = { fill: '#444' }, extra = '' } = {}) {
+  // 'middle'. style: { lead: { fill }, cont: { fill }, family? }. `url`: make the block a link (links.js).
+  // Returns the block's box.
+  text(b, x, top, { align = 'start', lead = { fill: '#000' }, cont = { fill: '#444' }, extra = '', url = null } = {}) {
     const id = this.blockId++;
     const anchor = align === 'end' ? 'end' : align === 'middle' ? 'middle' : 'start';
+    const bx = align === 'end' ? x - b.w : align === 'middle' ? x - b.w / 2 : x;
+    if (url) { this.links++; this.els.push(linkStart(url, { x: bx, y: top, w: b.w, h: b.h })); }
     b.lines.forEach((ln, i) => {
       const y = baselineOf(b, top, i);
       const tspans = ln.segs.map(s => {
@@ -125,8 +129,8 @@ export class Canvas {
       const x0 = align === 'end' ? x - ln.w : align === 'middle' ? x - ln.w / 2 : x;
       this.texts.push({ ...inkBox(b, top, i, x0, x0 + ln.w), id });
     });
-    const x0 = align === 'end' ? x - b.w : align === 'middle' ? x - b.w / 2 : x;
-    return { x0, x1: x0 + b.w, y0: top, y1: top + b.h };
+    if (url) this.els.push(LINK_END);
+    return { x0: bx, x1: bx + b.w, y0: top, y1: top + b.h };
   }
 
   // A plain string of text (numbers, labels) at a baseline.
@@ -198,8 +202,8 @@ export class Canvas {
     const b = this.bounds();
     const w = Math.ceil(b.x1 - b.x0 + 2 * pad), h = Math.ceil(b.y1 - b.y0 + 2 * pad);
     const tx = n(pad - b.x0), ty = n(pad - b.y0);
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img"${title ? ` aria-label="${esc(title)}"` : ''}>` +
-      `<style>${fontCSS()}text{font-family:${FACE.stack};font-kerning:normal}</style>` +
+    return `<svg xmlns="http://www.w3.org/2000/svg"${this.links ? XLINK_NS : ''} width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img"${title ? ` aria-label="${esc(title)}"` : ''}>` +
+      `<style>${fontCSS()}text{font-family:${FACE.stack};font-kerning:normal}${this.links ? LINK_CSS : ''}</style>` +
       `<rect width="100%" height="100%" fill="${this.bg}"/>` +
       `<g transform="translate(${tx} ${ty})">${this.els.join('')}</g></svg>`;
   }

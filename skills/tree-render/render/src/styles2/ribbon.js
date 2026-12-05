@@ -63,7 +63,7 @@ export function render(tree, { mono = false, lanes = false, hue = false, rootBox
   const reach = cogL1 ? coggleReach(rise, L1.size) : Math.max(200, Math.min(300, 0.3 * span));
 
   // Root: centred on the point every ribbon leaves (a dot, or the right edge of the root box).
-  const root = placeRoot(cv, tree.root.text, (groups[0].dotY + groups[groups.length - 1].dotY) / 2, { ...rootFor(tree, ROOT, L1.size), box: rootBox, centre: rootCentre, ink: P ? ensureContrast(P.root.text, P.bg) : INK, ...(P ? { boxFill: P.root.fill } : {}) });
+  const root = placeRoot(cv, tree.root.text, (groups[0].dotY + groups[groups.length - 1].dotY) / 2, { ...rootFor(tree, ROOT, L1.size), box: rootBox, centre: rootCentre, ink: P ? ensureContrast(P.root.text, P.bg) : INK, ...(P ? { boxFill: P.root.fill } : {}), url: tree.root.url });
   const rootDot = root.from;
   const l1Dot = rootDot.x + reach, l1X = l1Dot + L1.dot + L1.gap;
   const hubX = l1X + maxB + HAIR.hub, l2X = lanes ? l1X + maxB + LANE.colGap : hubX + HAIR.span;
@@ -94,7 +94,7 @@ export function render(tree, { mono = false, lanes = false, hue = false, rootBox
   root.draw();
 
   for (const g of groups) {
-    cv.text(g.b, l1X, g.bTop, { lead: { fill: g.col.lead }, cont: { fill: ink } });
+    cv.text(g.b, l1X, g.bTop, { lead: { fill: g.col.lead }, cont: { fill: ink }, url: g.node.url });
     let ky = g.mid - g.kidsH / 2;
     if (!lanes && g.kids.length) {
       const hub = { x: hubX, y: g.dotY };
@@ -107,11 +107,11 @@ export function render(tree, { mono = false, lanes = false, hue = false, rootBox
       }
       ky = g.mid - g.kidsH / 2;
     }
-    for (const k of g.kids) {
+    g.kids.forEach((k, j) => {
       if (lanes) cv.circle(l2X - LANE.pointGap - LANE.pointDot, xMiddleOf(k, ky), LANE.pointDot, { fill: g.col.point || g.col.dot });
-      cv.text(k, l2X, ky, { lead: { fill: l2Fill }, cont: { fill: l2Fill } });
+      cv.text(k, l2X, ky, { lead: { fill: l2Fill }, cont: { fill: l2Fill }, url: g.node.children[j].url });
       ky += k.h + L2.gap;
-    }
+    });
   }
   return cv;
 }

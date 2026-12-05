@@ -1,7 +1,8 @@
 // parse.js: Markdown (spec 10) or canonical tree JSON (TREE-FORMAT.md) → { title, kind, source, root }.
 // Markdown is one front-end; layout and draw only ever see the parsed tree.
-// Node: { text, lead, cont, answer, children, depth, index, num }. The root has num null and index null.
+// Node: { text, lead, cont, answer, url?, children, depth, index, num }. The root has num null and index null.
 // prune and reroot are pure: they return copies and never touch the parsed tree.
+import { firstLink, safeUrl } from './links.js';
 
 export function parse(input) {
   if (input && typeof input === 'object') return fromJSON(input);
@@ -32,6 +33,8 @@ export function parseMarkdown(md) {
     }
     if (!parent && root) continue; // a second top-level bullet: only the first is the root
     const node = makeNode(splitLead(text));
+    const url = firstLink(text); // the node's first Markdown link makes its whole label a link
+    if (url) node.url = url;
     if (parent) parent.children.push(node); else root = node;
     stack.push({ node, indent });
   }
@@ -52,7 +55,7 @@ export function splitLead(text) {
 // Markdown cleaning: [text](url) → text, **bold** and *emphasis* → plain, whitespace collapsed.
 export function clean(s) {
   return String(s)
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)/g, '$1') // one level of parens in the URL, as in Wikipedia links
     .replace(/\*\*([^*]+?)\*\*/g, '$1')
     .replace(/\*([^*]+)\*/g, '$1')
     .replace(/\s+/g, ' ')
@@ -95,6 +98,8 @@ function fromJSON(obj) {
     if (j.colour && /^#[0-9a-f]{6}$/i.test(j.colour)) n.colour = j.colour.toLowerCase();
     if (typeof j.textSize === 'number' && j.textSize >= 8 && j.textSize <= 50) n.textSize = j.textSize;
     if (j.note) n.note = clean(j.note);
+    const url = j.url != null ? safeUrl(j.url) : firstLink(j.text || j.lead || '');
+    if (url) n.url = url;
     n.children = (j.children || []).map(conv);
     return n;
   };
@@ -119,6 +124,7 @@ export function toJSON(tree) {
     if (n.colour) o.colour = n.colour;
     if (n.textSize) o.textSize = n.textSize;
     if (n.note) o.note = n.note;
+    if (n.url) o.url = n.url;
     o.children = n.children.map(conv);
     return o;
   };

@@ -21,6 +21,8 @@ Follow [CONTENT-GUIDE.md](CONTENT-GUIDE.md). The rules that matter most:
 
 Write the tree as Markdown ([render/TREE-FORMAT.md](render/TREE-FORMAT.md)): an H1 title, then nested `-` bullets with two-space indents, the first bullet being the root, and `**lead**` in bold. For example, [examples/speed-of-wisdom.md](../../examples/speed-of-wisdom.md). JSON works too. Tell the user which wording you drafted rather than took from them.
 
+To make a node clickable in the SVG, put a Markdown link in its bullet: `- [How do I draw a good tree?](https://example.org)`, or `- **[Decide the words first,](https://example.org/guide)** then draw them.` The node's whole label becomes the link (the first link if there are several), in every style. Links work when the SVG is inlined in a page or embedded with `<object>`, not with `<img>`; the PNG has none. See [Links](render/TREE-FORMAT.md#links) and [examples/linked-tree.md](../../examples/linked-tree.md).
+
 ## 2. Render
 
 One command, with Node 20 or later and nothing to set up (npx fetches the renderer from GitHub the first time, then uses its cache):
