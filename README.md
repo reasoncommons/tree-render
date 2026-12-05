@@ -104,6 +104,16 @@ The PNG is drawn by Chrome, Chromium or Edge when one is installed, and otherwis
 
 ![The full tree drawn by tree-render: "How fast should we develop AI?" on the left, five tapered ribbons curving right to five bold-led answers (the last, the conclusion, in red), each with three or four short points on hairlines.](docs/images/hero-ribbon.png)
 
+## In the browser
+
+A single web page does what the command does: paste or type a tree (or drop a `.md`, `.json`, Coggle `.mm` or indented outline file on it), see it drawn as you type in any of the five styles, and download the SVG or a 2x PNG. The SVG is the same, byte for byte, as the command's. It is not hosted yet; build it from a checkout:
+
+```bash
+cd skills/tree-render/render && npm install && npm run build:web
+```
+
+Then open `skills/tree-render/render/out/web/index.html` in a browser. It is one file with the fonts inside and works offline. **Copy link** puts the tree in the link itself, so nothing is uploaded, but anyone with the link can read the tree.
+
 ## Working on tree-render
 
 Contributors and agents working on the renderer itself: start with [AGENTS.md](AGENTS.md). The design history is in [docs/design/](docs/design/), and work is tracked in Beads (`bd ready`).
