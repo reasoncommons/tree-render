@@ -2,6 +2,8 @@
 
 The renderer reads a tree in Markdown or JSON. Markdown is easier to write by hand; JSON can carry a few extra fields. `node bin/render.js parse tree.md --out tree.json` converts Markdown to JSON, and either can be passed to the renderer.
 
+It also reads a FreeMind / Coggle `.mm` export (Coggle's node text is Markdown, so a `**bold lead**` still works) and a plain indented outline (one node per line, nested by tabs or spaces, optionally with `*`, `+` or `1.` markers). Both are turned into Markdown bullets first. If there are several top-level items, the first is the root and the renderer says how many others it ignored.
+
 ## Markdown
 
 ```markdown

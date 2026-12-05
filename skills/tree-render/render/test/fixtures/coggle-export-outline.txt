@@ -1,0 +1,8 @@
+Should we build a shared tree library?
+	**Users want it** and keep asking for one.
+		Three teams copy the same tree code.
+		Support requests doubled this year.
+	**Costs are small** if we start from the renderer.
+		One engineer for six weeks.
+	**So build it,** but keep the scope narrow.
+		Ship the five current styles only.

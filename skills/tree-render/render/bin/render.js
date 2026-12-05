@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parse, toJSON } from '../src/parse.js';
+import { toJSON } from '../src/parse.js';
+import { importTree } from '../src/import.js';
 import { layout } from '../src/layout.js';
 import { draw } from '../src/draw.js';
 import { check } from '../src/check.js';
@@ -18,6 +19,7 @@ import { PALETTE_NAMES } from '../src/palettes.js';
 
 const USAGE = `Usage: tree-render <tree.md|tree.json> [--style NAME] [options]
                   writes <name>.svg and <name>.png (2x) in the current folder, or in --out DIR
+                  (also reads a FreeMind / Coggle .mm export or a plain indented outline)
        tree-render --example [--style NAME] [options]
                   render the bundled example tree (examples/speed-of-wisdom.md)
        tree-render check <tree.md|tree.json> [--style NAME] [options]
@@ -152,8 +154,10 @@ function renderOptions(a) {
 function readTree(file) {
   if (!file) throw new UsageError('no tree file given');
   if (!fs.existsSync(file)) throw new UsageError(`no such file: ${file}`);
-  const tree = parse(fs.readFileSync(file, 'utf8'));
+  // Markdown, JSON, a FreeMind / Coggle .mm file or a plain indented outline (src/import.js).
+  const { tree, warnings } = importTree(fs.readFileSync(file, 'utf8'), file);
   if (!tree.root) throw new UsageError(`${file}: no tree found (expected nested "-" bullets)`);
+  for (const w of warnings) process.stderr.write(`tree-render: ${file}: ${w}\n`);
   return tree;
 }
 
@@ -264,7 +268,7 @@ async function main(argv) {
     const { FONTS } = await import('../src/coggle/styles.js');
     if (a.palette != null && !PALETTE_NAMES.includes(a.palette)) throw new UsageError(`unknown palette "${a.palette}" (have: ${PALETTE_NAMES.join(', ')})`);
     if (a.font != null && !FONTS[a.font]) throw new UsageError(`unknown font "${a.font}" (have: ${Object.keys(FONTS).join(', ')})`);
-    const r = await renderStyle2(tree, { style, outDir: a.out || '.', name: a.name || (a.style ? undefined : path.basename(file).replace(/\.(md|json|markdown)$/i, '')), png: !a['no-png'], scale: +(a.scale || 2), rootBox: a['root-box'] || a['root-style'] === 'box' ? true : a['root-style'] === 'outline' ? 'outline' : false, rootCentre: a['root-style'] === 'centre', palette: a.palette, font: a.font, curve: a.curve });
+    const r = await renderStyle2(tree, { style, outDir: a.out || '.', name: a.name || (a.style ? undefined : path.basename(file).replace(/\.(md|json|markdown|mm|txt)$/i, '')), png: !a['no-png'], scale: +(a.scale || 2), rootBox: a['root-box'] || a['root-style'] === 'box' ? true : a['root-style'] === 'outline' ? 'outline' : false, rootCentre: a['root-style'] === 'centre', palette: a.palette, font: a.font, curve: a.curve });
     const [, w, h] = /width="(\d+)" height="(\d+)"/.exec(r.svg);
     console.log(`${written(r.files)}  style ${style}${a['root-box'] ? ' (root box)' : a['root-style'] ? ` (root ${a['root-style']})` : ''}${a.palette ? ' · palette ' + a.palette : ''}${a.font ? ' · font ' + a.font : ''}${a.curve ? ' · curve ' + a.curve : ''} · ${w}×${h} · ${r.issues.length ? 'FAILED' : 'ok'}`);
     for (const x of r.issues) console.log('  error overlap: ' + x);
@@ -275,14 +279,14 @@ async function main(argv) {
     const { renderStatic, reportLines, findStyle } = await import('../src/static-render.js');
     let styleFile;
     try { styleFile = findStyle(a.style); } catch (e) { throw new UsageError(e.message); }
-    const name = a.name || (a.style ? undefined : path.basename(file).replace(/\.(md|json|markdown)$/i, ''));
+    const name = a.name || (a.style ? undefined : path.basename(file).replace(/\.(md|json|markdown|mm|txt)$/i, ''));
     const r = await renderStatic(tree, styleFile, { outDir: a.out || '.', name, measure: await createMeasurer(), png: !a['no-png'], scale: +(a.scale || 2) });
     console.log(reportLines(written(r.files), r.report));
     return r.report.ok ? 0 : 1;
   }
   const opts = renderOptions(a);
   const measure = await createMeasurer();
-  const base = a.out || `${path.basename(file).replace(/\.(md|json|markdown)$/i, '')}-${opts.format}`;
+  const base = a.out || `${path.basename(file).replace(/\.(md|json|markdown|mm|txt)$/i, '')}-${opts.format}`;
 
   if (sub === 'check') {
     const L = lay(tree, opts, measure);
