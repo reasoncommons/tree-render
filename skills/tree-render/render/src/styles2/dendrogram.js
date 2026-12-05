@@ -44,7 +44,7 @@ export function render(tree, { rootBox = false, rootCentre = false, palette: P =
   const span = groups[groups.length - 1].y - groups[0].y;
   const reach = curve !== 'ribbon' ? coggleReach(span / 2, L1.size) : Math.max(180, Math.min(260, 0.28 * span));
 
-  const root = placeRoot(cv, tree.root.text, (groups[0].y + groups[groups.length - 1].y) / 2, { ...rootFor(tree, ROOT, L1.size), box: rootBox, centre: rootCentre, ink: P ? ensureContrast(P.root.text, P.bg) : INK, ...(P ? { boxFill: P.root.fill } : {}) });
+  const root = placeRoot(cv, tree.root.text, (groups[0].y + groups[groups.length - 1].y) / 2, { ...rootFor(tree, ROOT, L1.size), box: rootBox, centre: rootCentre, ink: P ? ensureContrast(P.root.text, P.bg) : INK, ...(P ? { boxFill: P.root.fill } : {}), url: tree.root.url });
   const rootDot = root.from;
   const l1Dot = rootDot.x + reach, l1X = l1Dot + L1.dot + L1.gap;
   const stemX = l1X + maxB + EL.stemGap, l2X = stemX + EL.tick + EL.textGap;
@@ -60,14 +60,14 @@ export function render(tree, { rootBox = false, rootCentre = false, palette: P =
   root.draw();
 
   for (const g of groups) {
-    cv.text(g.b, l1X, g.top, { lead: { fill: g.lead }, cont: { fill: ink } });
+    cv.text(g.b, l1X, g.top, { lead: { fill: g.lead }, cont: { fill: ink }, url: g.node.url });
     if (!g.kids.length) continue;
     // Leader from the end of the answer's first line to the stem, then one rounded elbow per point.
     const x0 = l1X + g.b.lines[0].w + EL.leaderGap, tipX = l2X - EL.textGap;
     const segs = [`M ${x0.toFixed(2)} ${g.y.toFixed(2)} H ${tipX.toFixed(2)}`], pts = [{ x: x0, y: g.y }, { x: tipX, y: g.y }];
     g.kids.forEach((k, j) => {
       const ky = xMiddleOf(k, g.kidTops[j]);
-      cv.text(k, l2X, g.kidTops[j], { lead: { fill: l2Fill }, cont: { fill: l2Fill } });
+      cv.text(k, l2X, g.kidTops[j], { lead: { fill: l2Fill }, cont: { fill: l2Fill }, url: g.node.children[j].url });
       if (Math.abs(ky - g.y) < 0.5) return;
       const r = Math.min(EL.r, ky - g.y);
       segs.push(`M ${stemX.toFixed(2)} ${g.y.toFixed(2)} V ${(ky - r).toFixed(2)} Q ${stemX.toFixed(2)} ${ky.toFixed(2)} ${(stemX + r).toFixed(2)} ${ky.toFixed(2)} H ${tipX.toFixed(2)}`);

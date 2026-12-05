@@ -63,7 +63,7 @@ export function balanced(runs, size, maxWidth, opts) {
 //   box:   a light Coggle-like box (no border, no chevrons) ending at x = 0; the branches leave its right
 //          edge at mid-height. box: 'outline' draws a square-cornered box as a thin stroke (`boxStroke`), no fill.
 //   centre: like plain, but the lines are centred on each other (the block still ends at x = 0).
-// `ink`: text and dot colour; `boxFill`: the box's fill (a palette's root fill).
+// `ink`: text and dot colour; `boxFill`: the box's fill (a palette's root fill); `url`: make the root a link.
 // Returns { from, draw }: `from` is where the branches start; call draw() after the branches so the dot, box
 // and text sit on top of them.
 // The root's size and wrap: a one-level tree (no grandchildren; short labels) caps the root at FLAT_ROOT × the
@@ -75,12 +75,12 @@ export function rootFor(tree, root, l1Size) {
 }
 
 export const ROOT_BOX = { fill: '#ececec', radius: 8, padX: 16, padY: 10 };
-export function placeRoot(cv, text, y, { size, wrap, dot, gap, box = false, centre = false, ink = '#1a1a1a', boxFill = ROOT_BOX.fill, boxStroke = '#5d584f' }) {
+export function placeRoot(cv, text, y, { size, wrap, dot, gap, box = false, centre = false, ink = '#1a1a1a', boxFill = ROOT_BOX.fill, boxStroke = '#5d584f', url = null }) {
   const b = balanced([{ text: typo(text), weight: 600, role: 'lead' }], size, wrap, { leading: 1.2 });
   const top = y - (xMiddleOf(b, 0) + xMiddleOf(b, 0, b.lines.length - 1)) / 2;
   if (!box) {
     const from = { x: gap + dot, y };
-    return { from, draw: () => { cv.circle(from.x, y, dot, { fill: ink }); cv.text(b, centre ? -b.w / 2 : 0, top, { align: centre ? 'middle' : 'end', lead: { fill: ink } }); } };
+    return { from, draw: () => { cv.circle(from.x, y, dot, { fill: ink }); cv.text(b, centre ? -b.w / 2 : 0, top, { align: centre ? 'middle' : 'end', lead: { fill: ink }, url }); } };
   }
   const B = ROOT_BOX, w = b.w + 2 * B.padX, h = b.h + 2 * B.padY, x0 = -w, y0 = y - h / 2; // centred on the text's visual middle
   return {
@@ -89,7 +89,7 @@ export function placeRoot(cv, text, y, { size, wrap, dot, gap, box = false, cent
       const paint = box === 'outline' ? `fill="none" stroke="${boxStroke}" stroke-width="1.25"` : `fill="${boxFill}"`;
       cv.els.push(`<rect x="${x0.toFixed(2)}" y="${y0.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" rx="${box === 'outline' ? 0 : B.radius}" ${paint}/>`);
       cv.strokes.push({ pts: [{ x: x0, y: y0 }, { x: 0, y: y0 + h }], width: 0 });
-      cv.text(b, -w / 2, top, { align: 'middle', lead: { fill: ink } });
+      cv.text(b, -w / 2, top, { align: 'middle', lead: { fill: ink }, url });
     },
   };
 }
