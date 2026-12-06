@@ -18,10 +18,10 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replac
 const q = encodeURIComponent;
 const svg = fs.readFileSync(o.svg, 'utf8').replace(/<\?xml[^>]*>\s*/, '');
 const title = o.title || '', text = o.text || title, name = o.name || 'tree.png';
-const stroke = (d, w = 18) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const stroke = (d, w = 16, sw = 1.8) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const fill = d => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="${d}"/></svg>`;
 const I = {
-  share: '<path d="M8.5 9.5H7a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.5a2 2 0 0 0-2-2h-1.5"/><path d="M12 3.5v11"/><path d="M8.75 6.75 12 3.5l3.25 3.25"/>',
+  share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/>', // Lucide 'share' (ISC)
   link: '<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>',
   image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4.5 18 4.5-4.5 4 4 2.5-2.5 4 4"/>',
   down: '<path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/>',
@@ -51,7 +51,7 @@ process.stdout.write([
   '<div class="tr-credit">',
   ...logos,
   `<details class="tr-share" data-url="${esc(o.url)}" data-img="${esc(o.img)}" data-name="${esc(name)}" data-title="${esc(title)}" data-text="${esc(text)}">`,
-  `<summary aria-label="Share" title="Share">${stroke(I.share, 22)}</summary>`,
+  `<summary aria-label="Share" title="Share">${stroke(I.share, 15, 2)}</summary>`,
   '<div class="tr-share-menu">', ...menu, '</div>',
   '</details>',
   '</div>',
