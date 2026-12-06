@@ -68,6 +68,7 @@ Main options (the full list is in `--help`):
 - `--root-run` and `--s-run` (`coggle-exact`, `coggle-thin`): how wide the root's branches run; see [coggle-curvature.md](../../docs/design/references/coggle-curvature.md).
 - `--animate` (every style): the SVG draws itself in when it loads: branches grow from the root, thickest first, then each line of text fades in, root first. It runs when the SVG is opened, inlined or used as an `<img>`, and stays still for readers who set reduced motion; the PNG is always still. Use it for a hero or a page's lead image, not for a page with several trees. Example: the homepage of [web3.lifeitself.org](https://web3.lifeitself.org).
 - `--hover-colour '#2c6a3b'` (with links): linked labels turn this colour on hover, instead of underlining. Use the host site's link or accent colour.
+- To put logos and a share menu (copy link, copy image, share to LinkedIn, Bluesky, X and more) on a tree shown in a page: the [share kit](share/README.md).
 - `--no-png`, `--png-engine chrome|resvg`, `--scale N`, `--name N`, `--out DIR`.
 
 A node in JSON may also set `colour` and `textSize` (coggle styles). To convert Markdown to JSON: `npx -y github:reasoncommons/tree-render parse tree.md --out tree.json`. To run a style's overlap check without writing files: `npx -y github:reasoncommons/tree-render check tree.md --style lanes`.
