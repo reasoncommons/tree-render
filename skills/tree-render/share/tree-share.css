@@ -1,24 +1,30 @@
-/* tree-share.css (sized after Substack's share menu): the figure, the credit row (logos + share icon) and the share menu. Theme with the variables. */
-.tr-figure { --tr-ink: #1c1c1a; --tr-muted: #868787; --tr-menu-bg: #fff; --tr-hover-bg: #ecece7; --tr-accent: #2c6a3b; --tr-logo-h: 32px;
+/* tree-share.css: the figure, the credit row (logos + share icon) and the share menu. Theme with the variables. */
+.tr-figure { --tr-ink: #363737; --tr-muted: #868787; --tr-menu-bg: #fff; --tr-hover-bg: #f0f0f0; --tr-accent: #2c6a3b; --tr-logo-h: 32px;
   position: relative; margin: 0; }
 .tr-figure > svg { display: block; width: 100%; height: auto; }
 .tr-credit { display: flex; align-items: center; gap: 24px; margin-top: 16px; }
 html[data-tr-js] .tr-figure.is-placed .tr-credit { position: absolute; margin: 0; }
 .tr-credit > a { display: block; line-height: 0; flex: none; }
 .tr-credit img { display: block; height: var(--tr-logo-h); width: auto; }
-.tr-share { position: relative; margin-left: -10px; }
-.tr-share > summary { list-style: none; display: grid; place-items: center; width: 26px; height: 24px; border-radius: 4px; color: var(--tr-muted); cursor: pointer; transition: color .15s, background-color .15s; }
+/* The share icon and menu copy Substack's (measured on a Substack post, 2026-12-06): a 14px icon on a 26x24 button; a 200px
+   menu with 4px padding, inset 36px rows that round on hover, 24px icon boxes and 13px system-ui text. */
+.tr-share { position: relative; margin-left: -12px; }
+.tr-share > summary { list-style: none; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 26px; height: 24px; padding: 4px 6px; border-radius: 4px; color: var(--tr-muted); cursor: pointer; user-select: none; transition: background-color .15s; }
+.tr-share > summary svg { display: block; flex: none; }
 .tr-share > summary::-webkit-details-marker { display: none; }
 .tr-share > summary::marker { content: ""; }
-.tr-share > summary:hover, .tr-share[open] > summary { color: var(--tr-ink); background: rgb(0 0 0 / .06); }
+.tr-share > summary:hover, .tr-share[open] > summary { background: rgb(0 0 0 / .06); }
 .tr-share > summary:focus-visible { outline: 2px solid var(--tr-accent); outline-offset: 2px; }
-.tr-share-menu { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 30; width: max-content; min-width: 200px; padding: 4px 0; background: var(--tr-menu-bg); border: 1px solid #e6e6e6; border-radius: 8px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / .1), 0 2px 4px -1px rgb(0 0 0 / .06); }
-.tr-share-menu a, .tr-share-menu button { display: flex; align-items: center; gap: 16px; width: 100%; height: 36px; padding: 0 20px 0 15px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; line-height: 1.2; color: var(--tr-ink); text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; }
-.tr-share-menu a:hover, .tr-share-menu button:hover { background: var(--tr-hover-bg); }
-.tr-share-menu svg { flex: none; width: 16px; height: 16px; }
+.tr-share-menu { position: absolute; left: 50%; bottom: calc(100% + 4px); z-index: 30; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; width: 200px; padding: 4px; background: var(--tr-menu-bg); border: 1px solid #e6e6e6; border-radius: 8px; box-shadow: rgb(0 0 0 / .1) 0 4px 6px -1px, rgb(0 0 0 / .06) 0 2px 4px -1px; transform: translateX(-50%); -webkit-font-smoothing: antialiased; }
+.tr-share-menu a, .tr-share-menu button { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; height: 36px; flex: none; margin: 0; padding: 6px; border: 0; border-radius: 4px; background: none; font: 500 13px/20px system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; letter-spacing: normal; color: var(--tr-ink); text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.tr-share-menu a:hover, .tr-share-menu button:hover, .tr-share-menu a:focus-visible, .tr-share-menu button:focus-visible { background: var(--tr-hover-bg); outline: none; }
+.tr-share-menu span { flex: 1 1 1px; }
+.tr-share-menu .tr-ico { display: flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; font-style: normal; }
+.tr-share-menu .tr-ico svg { display: block; width: 16px; height: 16px; }
 .tr-share-menu .is-done { color: var(--tr-accent); }
-.tr-share-menu hr { margin: 4px 0; border: 0; border-top: 1px solid rgb(0 0 0 / .1); }
+.tr-share-menu hr { flex: none; height: 0; margin: 4px -4px; border: 0; border-top: 1px solid #e6e6e6; }
 .tr-share-menu .tr-js-only, .tr-share-menu .tr-js-native { display: none; }
 html[data-tr-js] .tr-share-menu .tr-js-only { display: flex; }
 html[data-tr-js] .tr-share-menu hr.tr-js-only { display: block; }
 html[data-tr-native] .tr-share-menu .tr-js-native { display: flex; }
+@media (max-width: 640px) { .tr-share-menu { left: auto; right: -8px; transform: none; } }
