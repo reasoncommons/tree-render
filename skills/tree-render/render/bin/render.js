@@ -16,6 +16,7 @@ import { createMeasurer, fontFaceCSS } from '../src/measure-node.js';
 import { COGGLE_STYLE_NAMES } from '../src/coggle/styles.js';
 import { STYLE2_NAMES } from '../src/styles2/index.js';
 import { PALETTE_NAMES } from '../src/palettes.js';
+import { enhance } from '../src/animate.js';
 
 const USAGE = `Usage: tree-render <tree.md|tree.json> [--style NAME] [options]
                   writes <name>.svg and <name>.png (2x) in the current folder, or in --out DIR
@@ -53,6 +54,10 @@ Options (all styles):
                         text ink and root box
   --font arimo|plex|atkinson|bricolage|merriweather|plexmono|quattro
                         set the text in that embedded font
+  --animate             the SVG draws itself in: branches grow from the root (thickest first), then
+                        each line of text fades in; off for readers who prefer reduced motion. The
+                        PNG stays a still image
+  --hover-colour HEX    linked labels change to this colour on hover, instead of underlining
 
 Options (coggle-exact, coggle-thin):
   --sizes 22,17,15,14   font sizes in px: root, level 1, level 2, level 3+
@@ -109,8 +114,8 @@ check failure (overlap, overflow, fidelity, fonts, markers), 2 on a usage error,
 needs a browser.
 `;
 
-const VALUE_FLAGS = ['root-style', 'style', 'name', 'format', 'theme', 'view', 'labels', 'depth', 'root', 'kicker', 'footer', 'out', 'scale', 'state', 'emit', 'hue', 'font', 'sizes', 'root-run', 's-run', 'palette', 'curve', 'png-engine'];
-const BOOL_FLAGS = ['png', 'no-png', 'html', 'help', 'allow-collisions', 'root-box', 'example'];
+const VALUE_FLAGS = ['root-style', 'style', 'name', 'format', 'theme', 'view', 'labels', 'depth', 'root', 'kicker', 'footer', 'out', 'scale', 'state', 'emit', 'hue', 'font', 'sizes', 'root-run', 's-run', 'palette', 'curve', 'png-engine', 'hover-colour'];
+const BOOL_FLAGS = ['png', 'no-png', 'html', 'help', 'allow-collisions', 'root-box', 'example', 'animate'];
 // Flags of the framed canvas render; with none of them (and no --style) a tree renders statically in the default style
 // (ribbon). --depth is not one: it applies to the coggle styles, so the canvas render needs --format (or another flag here).
 const CANVAS_FLAGS = ['format', 'theme', 'view', 'labels', 'root', 'kicker', 'footer', 'state', 'hue', 'html'];
@@ -119,6 +124,13 @@ class UsageError extends Error {}
 
 // The example tree, where the package or a checkout has it (a skill installed on its own does not).
 const EXAMPLE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'examples', 'speed-of-wisdom.md');
+
+// --animate and --hover-colour rewrite the written SVG (the PNG, if any, was made from the still one).
+function postProcess(file, a) {
+  if (!a.animate && a['hover-colour'] == null) return;
+  try { fs.writeFileSync(file, enhance(fs.readFileSync(file, 'utf8'), { animate: !!a.animate, hover: a['hover-colour'] })); }
+  catch (e) { throw new UsageError(e.message); }
+}
 
 function parseArgs(argv) {
   const a = { _: [] };
@@ -252,6 +264,7 @@ async function main(argv) {
     if (a['s-run'] != null && a['root-run'] === 'coggle') throw new UsageError('--s-run needs --root-run short (the default)');
     if (a.palette != null && !PALETTE_NAMES.includes(a.palette)) throw new UsageError(`unknown palette "${a.palette}" (have: ${PALETTE_NAMES.join(', ')})`);
     const r = await renderCoggle(tree, { style, font: a.font, sizes, depth: a.depth != null ? +a.depth : undefined, rootRun: a['root-run'], sRun: a['s-run'] != null ? +a['s-run'] : undefined, palette: a.palette, outDir: a.out || '.', name: a.name, png: !a['no-png'], scale: +(a.scale || 2), avoidCollisions: !a['allow-collisions'] });
+    postProcess(r.files.svg, a);
     const b = r.L.bounds;
     const hits = a['allow-collisions'] ? [] : findCollisions(r.L);
     const extra = [a.font && `font ${a.font}`, sizes && `sizes ${sizes.join('/')}`, a.depth != null && `depth ${a.depth}`, a['root-run'] && `root run ${a['root-run']}`, a['s-run'] && `S-run ${a['s-run']}`, a.palette && `palette ${a.palette}`].filter(Boolean).join(' · ');
@@ -270,6 +283,7 @@ async function main(argv) {
     if (a.palette != null && !PALETTE_NAMES.includes(a.palette)) throw new UsageError(`unknown palette "${a.palette}" (have: ${PALETTE_NAMES.join(', ')})`);
     if (a.font != null && !FONTS[a.font]) throw new UsageError(`unknown font "${a.font}" (have: ${Object.keys(FONTS).join(', ')})`);
     const r = await renderStyle2(tree, { style, outDir: a.out || '.', name: a.name || (a.style ? undefined : path.basename(file).replace(/\.(md|json|markdown|mm|txt)$/i, '')), png: !a['no-png'], scale: +(a.scale || 2), rootBox: a['root-box'] || a['root-style'] === 'box' ? true : a['root-style'] === 'outline' ? 'outline' : false, rootCentre: a['root-style'] === 'centre', palette: a.palette, font: a.font, curve: a.curve });
+    postProcess(r.files.svg, a);
     const [, w, h] = /width="(\d+)" height="(\d+)"/.exec(r.svg);
     console.log(`${written(r.files)}  style ${style}${a['root-box'] ? ' (root box)' : a['root-style'] ? ` (root ${a['root-style']})` : ''}${a.palette ? ' · palette ' + a.palette : ''}${a.font ? ' · font ' + a.font : ''}${a.curve ? ' · curve ' + a.curve : ''} · ${w}×${h} · ${r.issues.length ? 'FAILED' : 'ok'}`);
     for (const x of r.issues) console.log('  error overlap: ' + x);

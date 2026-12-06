@@ -66,6 +66,8 @@ Main options (the full list is in `--help`):
 - `--depth N` (`coggle-exact`, `coggle-thin`): show only N levels below the root.
 - `--sizes 22,17,15,14` (`coggle-exact`, `coggle-thin`): font sizes in px for the root, level 1, level 2 and deeper. Choose from the leaf size up: fix the leaf (14–16 px on desktop), level 1 at about 1.2x, the root at about 1.6x; leaf 15 gives `--sizes 24,18,15,15`.
 - `--root-run` and `--s-run` (`coggle-exact`, `coggle-thin`): how wide the root's branches run; see [coggle-curvature.md](../../docs/design/references/coggle-curvature.md).
+- `--animate` (every style): the SVG draws itself in when it loads: branches grow from the root, thickest first, then each line of text fades in, root first. It runs when the SVG is opened, inlined or used as an `<img>`, and stays still for readers who set reduced motion; the PNG is always still. Use it for a hero or a page's lead image, not for a page with several trees. Example: the homepage of [web3.lifeitself.org](https://web3.lifeitself.org).
+- `--hover-colour '#2c6a3b'` (with links): linked labels turn this colour on hover, instead of underlining. Use the host site's link or accent colour.
 - `--no-png`, `--png-engine chrome|resvg`, `--scale N`, `--name N`, `--out DIR`.
 
 A node in JSON may also set `colour` and `textSize` (coggle styles). To convert Markdown to JSON: `npx -y github:reasoncommons/tree-render parse tree.md --out tree.json`. To run a style's overlap check without writing files: `npx -y github:reasoncommons/tree-render check tree.md --style lanes`.
