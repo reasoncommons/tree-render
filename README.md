@@ -51,6 +51,12 @@ The full example is [examples/speed-of-wisdom.md](examples/speed-of-wisdom.md). 
 
 The most useful: `--style NAME`, `--palette wise-ink|wise-print` (other colours, with a red "So…" branch), `--font NAME`, `--depth N`, `--no-png`, `--out DIR`. See [SKILL.md](skills/tree-render/SKILL.md) for what each style is for and the main options, [TREE-FORMAT.md](skills/tree-render/render/TREE-FORMAT.md) for the input format (Markdown or JSON), and `npx -y github:reasoncommons/tree-render --help` for everything.
 
+For a tree on a web page, `--animate` makes the SVG draw itself in when it loads, and `--inline --no-font` writes it ready to paste into the page's HTML (no fixed size; the page supplies the font, IBM Plex Sans here):
+
+```sh
+npx -y github:reasoncommons/tree-render tree.md --style dendrogram --font plex --animate --inline --no-font
+```
+
 ## No install: paste a prompt
 
 Copy this into any AI chat (Claude, ChatGPT and others), then paste your tree, outline or notes at the end. It prepares the content and, if the AI can run code, renders the image.

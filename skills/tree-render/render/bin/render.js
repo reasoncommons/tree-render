@@ -58,6 +58,10 @@ Options (all styles):
                         each line of text fades in; off for readers who prefer reduced motion. The
                         PNG stays a still image
   --hover-colour HEX    linked labels change to this colour on hover, instead of underlining
+  --inline              an SVG to paste into a web page: no fixed width and height (the viewBox
+                        stays), so it takes its container's width. The PNG is unchanged
+  --no-font             leave the embedded font out of the SVG, for a page that already loads it
+                        (a far smaller file; the PNG keeps the font)
 
 Options (coggle-exact, coggle-thin):
   --sizes 22,17,15,14   font sizes in px: root, level 1, level 2, level 3+
@@ -115,7 +119,7 @@ needs a browser.
 `;
 
 const VALUE_FLAGS = ['root-style', 'style', 'name', 'format', 'theme', 'view', 'labels', 'depth', 'root', 'kicker', 'footer', 'out', 'scale', 'state', 'emit', 'hue', 'font', 'sizes', 'root-run', 's-run', 'palette', 'curve', 'png-engine', 'hover-colour'];
-const BOOL_FLAGS = ['png', 'no-png', 'html', 'help', 'allow-collisions', 'root-box', 'example', 'animate'];
+const BOOL_FLAGS = ['png', 'no-png', 'html', 'help', 'allow-collisions', 'root-box', 'example', 'animate', 'inline', 'no-font'];
 // Flags of the framed canvas render; with none of them (and no --style) a tree renders statically in the default style
 // (ribbon). --depth is not one: it applies to the coggle styles, so the canvas render needs --format (or another flag here).
 const CANVAS_FLAGS = ['format', 'theme', 'view', 'labels', 'root', 'kicker', 'footer', 'state', 'hue', 'html'];
@@ -125,10 +129,10 @@ class UsageError extends Error {}
 // The example tree, where the package or a checkout has it (a skill installed on its own does not).
 const EXAMPLE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'examples', 'speed-of-wisdom.md');
 
-// --animate and --hover-colour rewrite the written SVG (the PNG, if any, was made from the still one).
+// --animate, --hover-colour, --inline and --no-font rewrite the written SVG (the PNG, if any, was made from the SVG as drawn).
 function postProcess(file, a) {
-  if (!a.animate && a['hover-colour'] == null) return;
-  try { fs.writeFileSync(file, enhance(fs.readFileSync(file, 'utf8'), { animate: !!a.animate, hover: a['hover-colour'] })); }
+  if (!a.animate && a['hover-colour'] == null && !a.inline && !a['no-font']) return;
+  try { fs.writeFileSync(file, enhance(fs.readFileSync(file, 'utf8'), { animate: !!a.animate, hover: a['hover-colour'], inline: !!a.inline, noFont: !!a['no-font'] })); }
   catch (e) { throw new UsageError(e.message); }
 }
 

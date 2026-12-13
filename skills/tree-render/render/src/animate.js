@@ -5,6 +5,9 @@
 // fade in, then each line of text fades in, in document order (root first). All CSS in one <style>, with every
 // animation inside prefers-reduced-motion: no-preference, so readers who ask for less motion see the still tree.
 // Animations run when the SVG is opened directly, inlined in a page or used as an <img>.
+//
+// --inline: an SVG ready to paste into a page: no XML prolog and no fixed width/height on the root (the viewBox
+// stays, so it scales to its container). --no-font: drops the embedded @font-face, for a page that loads the font.
 
 const ESC = (s) => String(s).replace(/[<>"&]/g, '');
 // Adds class c to an opening tag (merging with a class it already has).
@@ -38,8 +41,19 @@ function css({ animate, hover, step }) {
   return out.join('');
 }
 
-// svg: a tree-render SVG. opts: { animate: boolean, hover: CSS colour or null }. Returns the new SVG text.
-export function enhance(svg, { animate = false, hover = null } = {}) {
+// The root <svg> without its width and height (viewBox only), and no XML prolog or doctype before it.
+export function inlineSvg(svg) {
+  return svg.replace(/^\s*(<\?xml[^>]*\?>\s*)?(<!DOCTYPE[^>]*>\s*)?/i, '').replace(/<svg\b[^>]*>/, (tag) => tag.replace(/\s(width|height)="[^"]*"/g, ''));
+}
+
+// Without the embedded fonts (base64 has no "}", so a face ends at the first one).
+export const stripFonts = (svg) => svg.replace(/@font-face\s*\{[^}]*\}/g, '');
+
+// svg: a tree-render SVG. opts: { animate: boolean, hover: CSS colour or null, inline: boolean, noFont: boolean }.
+// Returns the new SVG text.
+export function enhance(svg, { animate = false, hover = null, inline = false, noFont = false } = {}) {
+  if (inline) svg = inlineSvg(svg);
+  if (noFont) svg = stripFonts(svg);
   if (!animate && !hover) return svg;
   if (hover && !/^(#[0-9a-f]{3,8}|[a-z]+|rgba?\([\d\s.,%]+\))$/i.test(hover)) throw new Error(`--hover-colour takes a CSS colour such as #2c6a3b, not "${hover}"`);
   let out = svg;
