@@ -176,7 +176,8 @@ const STRESS = { title: 'stress', root: { text: 'A root question?', children: [
 const trees = [
   ...['coggle-web3-eval.json', 'v01-q2.json', 'v01-overview.json'].map(f => [f, parse(readFixture(f))]),
   ['stress', parse(JSON.stringify(STRESS))],
-  ...(fs.existsSync(WISE) ? fs.readdirSync(WISE).filter(f => f.endsWith('.json')).map(f => ['wise ' + f, parse(fs.readFileSync(path.join(WISE, f), 'utf8'))]) : []),
+  // That folder also holds JSON that is not a tree (headings.json), so keep only what parses with a root.
+  ...(fs.existsSync(WISE) ? fs.readdirSync(WISE).filter(f => f.endsWith('.json')).map(f => ['wise ' + f, parse(fs.readFileSync(path.join(WISE, f), 'utf8'))]).filter(([, t]) => t?.root) : []),
 ];
 for (const [name, tree] of trees) {
   test(`no branch crosses a label: ${name}`, () => {
@@ -206,7 +207,9 @@ test('compact, leaning tall: real trees come out at most 1.8 × as wide as tall,
   for (const [name, tree] of trees.filter(([n]) => n !== 'stress')) {
     const L = coggleLayout(tree, T), O = coggleLayout(tree, T, { avoidCollisions: false });
     const msg = `${name}: ${Math.round(L.bounds.w)}×${Math.round(L.bounds.h)} vs ${Math.round(O.bounds.w)}×${Math.round(O.bounds.h)}`;
-    assert.ok(L.bounds.w / L.bounds.h < Math.min(1.8, 0.9 * O.bounds.w / O.bounds.h), msg);
+    // A root with only leaves is one column with nothing to stack, so the 1.8 cap applies only to deeper trees.
+    const deep = (tree.root.children || []).some(c => c.children?.length);
+    assert.ok(L.bounds.w / L.bounds.h < Math.min(deep ? 1.8 : Infinity, 0.9 * O.bounds.w / O.bounds.h), msg);
     assert.ok(L.bounds.w * L.bounds.h < 1.8 * O.bounds.w * O.bounds.h, msg);
   }
 });
